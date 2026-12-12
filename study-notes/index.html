@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Algorithm Interactive Tutor — 310_3416_69_2</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="mobile-topbar">
+    <div class="mobile-brand">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+      </svg>
+      <span>Algorithm Tutor</span>
+    </div>
+    <button class="btn-outline" id="mobile-menu-btn" type="button" aria-label="เปิดเมนูบทเรียน" aria-controls="sidebar" aria-expanded="false">
+      เมนูบทเรียน
+    </button>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="แถบนำทางบทเรียน">
+      <div class="brand-box">
+        <span class="brand-chip">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6" />
+          </svg>
+          310_3416_69_2
+        </span>
+        <h1>Algorithm Python Tutor</h1>
+        <p>เรียนทีละสเต็ปจากโค้ดตัวเต็ม เน้นทำ Posttest และข้อสอบได้จริง</p>
+      </div>
+
+      <section class="progress-card" aria-label="ความคืบหน้ารวม">
+        <div class="progress-header">
+          <span>ความคืบหน้ารวม</span>
+          <span id="overall-progress-text">0 / 0 ด่าน</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="overall-progress-fill" style="width: 0%"></div>
+        </div>
+      </section>
+
+      <nav aria-label="รายการบทเรียน">
+        <div class="nav-section-label">บทเรียนทั้งหมด</div>
+        <div class="nav-list" id="unit-nav"></div>
+      </nav>
+
+      <nav aria-label="ทบทวนจุดผิดพลาด">
+        <div class="nav-section-label">ทบทวนก่อนสอบ</div>
+        <div class="nav-list">
+          <button class="nav-btn" id="nav-mistakes" type="button">
+            <span class="nav-btn-left">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+              </svg>
+              <span class="nav-btn-title">คลังจุดที่เคยผิด</span>
+            </span>
+            <span class="badge-count danger" id="mistake-count">0</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-tools">
+        <div class="nav-section-label" style="margin-bottom: 0;">สำรองความคืบหน้า (JSON)</div>
+        <div class="tools-row">
+          <button class="btn-outline" id="btn-export-json" type="button" aria-label="ส่งออกไฟล์ความคืบหน้า JSON">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+            Export
+          </button>
+          <label class="btn-outline" for="input-import-json" role="button" tabindex="0" aria-label="นำเข้าไฟล์ความคืบหน้า JSON">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V9m0 0-4 4m4-4 4 4M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2" />
+            </svg>
+            Import
+          </label>
+          <input id="input-import-json" type="file" accept="application/json,.json" class="sr-only" />
+        </div>
+        <div id="tools-toast" class="toast-inline" hidden></div>
+        <p class="sidebar-note">รองรับเปิดในเครื่องและอัพขึ้นเว็บ พร้อมระบบเพิ่มบทใหม่แบบ Plugin</p>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content"></main>
+  </div>
+
+  <!-- Core Engine -->
+  <script src="engine/registry.js"></script>
+  <script src="engine/state.js"></script>
+  <script src="engine/visualizers.js"></script>
+  <script src="engine/stepper.js"></script>
+
+  <!-- Chapter Plugins (เพิ่มบทใหม่ในอนาคตแค่เพิ่ม script ต่อท้ายตรงนี้) -->
+  <script src="chapters/unit-1.js"></script>
+  <script src="chapters/unit-2.js"></script>
+  <script src="chapters/unit-3.js"></script>
+  <script src="chapters/unit-4.js"></script>
+  <script src="chapters/unit-5.js"></script>
+
+  <!-- App Coordinator -->
+  <script src="engine/app.js"></script>
+</body>
+</html>

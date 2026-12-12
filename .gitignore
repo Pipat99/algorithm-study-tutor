@@ -1,0 +1,6 @@
+*.pdf
+.DS_Store
+Thumbs.db
+.vercel
+__pycache__/
+*.pyc

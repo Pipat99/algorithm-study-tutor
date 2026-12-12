@@ -103,4 +103,7 @@
 6. **Toast Timer Race & Stale Progress (`engine/app.js`, `engine/state.js`) — 2026-12-12**
    - **อาการ:** กด Export/Import ถี่ๆ แล้ว `setTimeout` เก่ามาซ่อนข้อความใหม่ และ `getSolvedCount()` เดิมนับรวม ID เก่าที่ไม่อยู่ในระบบทำให้ % เกิน 100 ได้
    - **วิธีป้องกัน:** ล้าง `clearTimeout(toastTimer)` ก่อนตั้งใหม่เสมอ และส่งรายการ `registry.getAllStageIds()` เข้า `state.getSolvedCount(allIds)` ทุกครั้ง
+7. **Dark Mode Contrast & Tokenizer Edge Cases (`styles.css`, `engine/registry.js`, `engine/visualizers.js`) — 2026-12-12**
+   - **อาการ:** หลังเปลี่ยนเป็นธีมมืด `.line-num` (`#6E7681`), `.btn-primary:hover` (`#FFFFFF` บน `#3B82F6`), และ `.array-cell.state-eliminated` (`opacity: 0.5`) มี contrast ต่ำกว่า 4.5:1, `<marker>` ลูกศรกราฟสีไม่ตรงกับ `.svg-edge-active`, และ `PY_TOKEN_RE` ไม่รองรับเลขทศนิยม (`0.5`)
+   - **วิธีป้องกัน:** ใช้ `--text-muted` สำหรับเลขบรรทัด, แยก `--primary-btn-hover` (`#1D4ED8`) สำหรับปุ่มตัวอักษรขาว, คง `opacity: 0.72`, ซิงค์สี marker กับ `--primary-hover`, และใช้ `\b\d+(?:\.\d+)?\b` ใน Tokenizer
 

@@ -185,7 +185,7 @@
             <path d="M0,1 L7,4 L0,7 Z" fill="var(--text-muted)" />
           </marker>
           <marker id="${markerId}-active" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,1 L7,4 L0,7 Z" fill="var(--primary)" />
+            <path d="M0,1 L7,4 L0,7 Z" fill="var(--primary-hover)" />
           </marker>
         </defs>`
       : "";

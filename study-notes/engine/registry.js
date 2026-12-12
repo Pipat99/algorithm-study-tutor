@@ -97,7 +97,7 @@
   const CTRL_KEYWORDS = new Set(["for", "while", "if", "elif", "else", "return", "break", "continue", "in", "pass"]);
   const DECL_KEYWORDS = new Set(["def", "class", "and", "or", "not", "is", "None", "True", "False"]);
   const BUILTIN_FNS = new Set(["len", "range", "print", "reversed", "int", "min", "max"]);
-  const PY_TOKEN_RE = /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+\b)|(\b[A-Za-z_]\w*\b)/gm;
+  const PY_TOKEN_RE = /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)/gm;
 
   function highlightPython(line) {
     const src = String(line || "");

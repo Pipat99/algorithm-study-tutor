@@ -188,7 +188,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--primary);
   background: var(--primary-soft);
@@ -240,7 +240,7 @@ button:disabled {
 }
 
 .nav-section-label {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -296,7 +296,7 @@ button:disabled {
 }
 
 .badge-count {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -355,7 +355,7 @@ button:disabled {
 }
 
 .sidebar-note {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
   margin: 0;
 }
@@ -397,7 +397,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 999px;
@@ -438,7 +438,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
   background: var(--surface-alt);
   border: 1px solid var(--border);
@@ -446,13 +446,12 @@ button:disabled {
   border-radius: 6px;
 }
 
-/* Collapsible Cheat Sheet */
+/* Collapsible Cheat Sheet (no overflow:hidden so focus-visible isn't clipped) */
 .cheat-details {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   margin-bottom: 18px;
-  overflow: hidden;
 }
 
 .cheat-summary {
@@ -465,7 +464,13 @@ button:disabled {
   justify-content: space-between;
   gap: 10px;
   background: var(--surface-alt);
+  border-radius: var(--radius);
   cursor: pointer;
+}
+
+.cheat-details[open] .cheat-summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .cheat-summary::-webkit-details-marker {
@@ -513,7 +518,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-left: 3px solid var(--primary);
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   overflow-x: auto;
   white-space: pre;
 }
@@ -668,7 +673,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
@@ -815,6 +820,11 @@ button:disabled {
   margin-bottom: 9px;
 }
 
+.viz-empty {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
 .array-strip {
   display: flex;
   flex-wrap: wrap;
@@ -839,7 +849,7 @@ button:disabled {
 
 .pointer-tag {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 4px;
@@ -849,7 +859,7 @@ button:disabled {
 
 .array-idx {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
@@ -939,6 +949,10 @@ button:disabled {
   padding: 1px 0;
 }
 
+.console-empty {
+  color: var(--text-muted);
+}
+
 /* Stack / Queue */
 .stack-list {
   display: flex;
@@ -977,7 +991,12 @@ button:disabled {
   color: var(--success);
 }
 
-/* SVG Tree & Graph */
+.stack-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* SVG Tree & Graph (backed by CSS tokens) */
 .svg-wrap {
   width: 100%;
   overflow-x: auto;
@@ -992,6 +1011,61 @@ button:disabled {
   margin: 0 auto;
   max-width: 100%;
   height: auto;
+}
+
+.svg-edge {
+  stroke: var(--border-strong);
+  stroke-width: 1.8;
+}
+
+.svg-edge-active {
+  stroke: var(--primary);
+  stroke-width: 2.6;
+}
+
+.svg-edge-removed {
+  stroke: var(--border);
+  stroke-width: 1.8;
+  stroke-dasharray: 4 3;
+}
+
+.svg-node-circle {
+  stroke-width: 2;
+}
+
+.svg-node-default { fill: var(--surface); stroke: var(--border-strong); }
+.svg-node-active { fill: var(--primary); stroke: var(--primary-hover); }
+.svg-node-found,
+.svg-node-inserted,
+.svg-node-base,
+.svg-node-done { fill: var(--success-soft); stroke: var(--success); }
+.svg-node-deleted { fill: var(--error-soft); stroke: var(--error); }
+.svg-node-predecessor,
+.svg-node-compare,
+.svg-node-queued { fill: var(--warning-soft); stroke: var(--warning); }
+.svg-node-visited { fill: var(--primary-soft); stroke: var(--primary); }
+.svg-node-removed { fill: var(--surface-alt); stroke: var(--border); }
+
+.svg-node-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.svg-label-active { fill: var(--primary-text); }
+.svg-label-found,
+.svg-label-inserted,
+.svg-label-base,
+.svg-label-done { fill: var(--success); }
+.svg-label-deleted { fill: var(--error); }
+.svg-label-removed { fill: var(--text-muted); }
+
+.svg-sub-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text-muted);
 }
 
 .order-strip {
@@ -1018,7 +1092,7 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .speed-select {
@@ -1041,6 +1115,7 @@ button:disabled {
 
 .scrubber {
   width: 100%;
+  min-height: 32px;
   accent-color: var(--primary);
   cursor: pointer;
 }
@@ -1131,10 +1206,13 @@ button:disabled {
 }
 
 .next-stage-btn {
+  display: inline-flex;
+  align-items: center;
   margin-left: 8px;
+  padding: 4px 8px;
   background: none;
-  border: none;
-  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
   color: var(--primary);
   font-weight: 700;
   text-decoration: underline;
@@ -1221,8 +1299,17 @@ button:disabled {
   .btn-outline,
   .btn-primary,
   .preset-btn,
-  .quiz-opt-btn {
+  .quiz-opt-btn,
+  .speed-select,
+  .custom-input,
+  .scrubber,
+  .next-stage-btn {
     min-height: 44px;
+  }
+
+  #btn-first,
+  #btn-last {
+    min-width: 44px;
   }
 }
 

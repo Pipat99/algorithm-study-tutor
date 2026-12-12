@@ -1,18 +1,14 @@
 (function (global) {
   "use strict";
 
-  function esc(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
+  const { esc } = global.AlgoUtils;
+  let graphSeq = 0;
 
   function renderArray(viz) {
     const items = Array.isArray(viz.items) ? viz.items : [];
     const pointers = viz.pointers || {};
     const states = viz.states || {};
+    const title = viz.title || (viz.label ? `Objects: Array ${viz.label}` : "Objects: Array");
 
     const cellsHtml = items
       .map((val, idx) => {
@@ -31,7 +27,7 @@
 
     return `
       <div class="viz-block">
-        <div class="viz-title">${esc(viz.title || "Objects: Array")}</div>
+        <div class="viz-title">${esc(title)}</div>
         <div class="array-strip">${cellsHtml}</div>
       </div>
     `;
@@ -61,7 +57,7 @@
     const lines = Array.isArray(viz.lines) ? viz.lines : [];
     const body = lines.length
       ? lines.map((line) => `<div class="console-line">${esc(line)}</div>`).join("")
-      : `<div class="console-line" style="color: var(--text-muted);">(ยังไม่มีผลลัพธ์ print)</div>`;
+      : `<div class="console-line console-empty">(ยังไม่มีผลลัพธ์ print)</div>`;
     return `
       <div class="viz-block">
         <div class="viz-title">${esc(viz.title || "Console Output (print)")}</div>
@@ -80,11 +76,11 @@
       ? items
           .map((item) => {
             const cls = item.returning ? "returning" : item.top ? "top" : "";
-            const meta = item.meta ? `<span style="font-size:0.78rem; color: var(--text-muted);">${esc(item.meta)}</span>` : "";
+            const meta = item.meta ? `<span class="stack-meta">${esc(item.meta)}</span>` : "";
             return `<div class="stack-item ${cls}"><span>${esc(item.label)}</span>${meta}</div>`;
           })
           .join("")
-      : `<div style="font-size:0.84rem; color: var(--text-muted);">(ว่าง)</div>`;
+      : `<div class="viz-empty">(ว่าง)</div>`;
 
     return `
       <div class="viz-block">
@@ -94,32 +90,12 @@
     `;
   }
 
-  function getTreeNodePalette(state) {
-    switch (state) {
-      case "active":
-        return { fill: "#1D4ED8", stroke: "#1E40AF", text: "#FFFFFF" };
-      case "found":
-      case "inserted":
-      case "base":
-        return { fill: "#E9F7EE", stroke: "#15803D", text: "#15803D" };
-      case "deleted":
-        return { fill: "#FDECEC", stroke: "#B91C1C", text: "#B91C1C" };
-      case "predecessor":
-      case "compare":
-        return { fill: "#FEF4DC", stroke: "#B45309", text: "#1F1D1A" };
-      case "visited":
-        return { fill: "#E8EFFD", stroke: "#1D4ED8", text: "#1F1D1A" };
-      default:
-        return { fill: "#FFFDF8", stroke: "#C9BCA3", text: "#1F1D1A" };
-    }
-  }
-
   function renderTree(viz) {
     if (!viz.root) {
       return `
         <div class="viz-block">
           <div class="viz-title">${esc(viz.title || "Tree Diagram")}</div>
-          <div style="font-size:0.84rem; color: var(--text-muted);">(ต้นไม้ว่าง)</div>
+          <div class="viz-empty">(ต้นไม้ว่าง)</div>
         </div>
       `;
     }
@@ -134,7 +110,7 @@
     }
 
     const depth = measureDepth(viz.root);
-    const xStep = depth >= 4 ? 44 : 54;
+    const xStep = depth >= 4 ? 46 : 56;
     const yStep = 56;
     const padX = 28;
     const padY = 26;
@@ -159,24 +135,19 @@
 
     const width = Math.max(240, padX * 2 + Math.max(0, xCursor - 1) * xStep);
     const height = Math.max(120, padY * 2 + Math.max(0, depth - 1) * yStep);
-    const radius = depth >= 4 ? 16 : 18;
+    const radius = depth >= 4 ? 17 : 19;
 
     const edgesSvg = edges
-      .map((e) => {
-        const stroke = e.active ? "#1D4ED8" : "#C9BCA3";
-        const sw = e.active ? "2.6" : "1.8";
-        return `<line x1="${e.from.x}" y1="${e.from.y}" x2="${e.to.x}" y2="${e.to.y}" stroke="${stroke}" stroke-width="${sw}" />`;
-      })
+      .map((e) => `<line class="${e.active ? "svg-edge-active" : "svg-edge"}" x1="${e.from.x}" y1="${e.from.y}" x2="${e.to.x}" y2="${e.to.y}" />`)
       .join("");
 
     const nodesSvg = nodes
       .map(({ node, x, y }) => {
-        const p = getTreeNodePalette(node.state);
-        const fontSize = String(node.label).length > 5 ? 11 : 12;
+        const st = esc(node.state || "default");
         return `
           <g>
-            <circle cx="${x}" cy="${y}" r="${radius}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="2" />
-            <text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Consolas, monospace" font-size="${fontSize}" font-weight="700" fill="${p.text}">${esc(node.label)}</text>
+            <circle class="svg-node-circle svg-node-${st}" cx="${x}" cy="${y}" r="${radius}" />
+            <text class="svg-node-label svg-label-${st}" x="${x}" y="${y + 4}" text-anchor="middle">${esc(node.label)}</text>
           </g>
         `;
       })
@@ -205,16 +176,16 @@
     const width = viz.width || 340;
     const height = viz.height || 195;
     const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-    const markerId = "algo-graph-arrow";
+    const markerId = `algo-graph-arrow-${++graphSeq}`;
     const r = 17;
 
     const defs = directed
       ? `<defs>
           <marker id="${markerId}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,1 L7,4 L0,7 Z" fill="#595247" />
+            <path d="M0,1 L7,4 L0,7 Z" fill="var(--text-muted)" />
           </marker>
           <marker id="${markerId}-active" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,1 L7,4 L0,7 Z" fill="#1D4ED8" />
+            <path d="M0,1 L7,4 L0,7 Z" fill="var(--primary)" />
           </marker>
         </defs>`
       : "";
@@ -231,43 +202,22 @@
         const y1 = u.y + (dy / dist) * r;
         const x2 = v.x - (dx / dist) * (r + (directed ? 4 : 0));
         const y2 = v.y - (dy / dist) * (r + (directed ? 4 : 0));
-        const stroke = e.state === "active" ? "#1D4ED8" : e.state === "removed" ? "#E4DAC7" : "#9E917A";
-        const sw = e.state === "active" ? "2.8" : "1.8";
-        const dash = e.state === "removed" ? 'stroke-dasharray="4 3"' : "";
+        const edgeCls = e.state === "active" ? "svg-edge-active" : e.state === "removed" ? "svg-edge-removed" : "svg-edge";
         const marker = directed ? `marker-end="url(#${e.state === "active" ? markerId + "-active" : markerId})"` : "";
-        return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="${sw}" ${dash} ${marker} />`;
+        return `<line class="${edgeCls}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" ${marker} />`;
       })
       .join("");
 
     const nodesSvg = nodes
       .map((n) => {
-        let fill = "#FFFDF8";
-        let stroke = "#C9BCA3";
-        let text = "#1F1D1A";
-        if (n.state === "active") {
-          fill = "#1D4ED8";
-          stroke = "#1E40AF";
-          text = "#FFFFFF";
-        } else if (n.state === "visited" || n.state === "done") {
-          fill = "#E9F7EE";
-          stroke = "#15803D";
-          text = "#15803D";
-        } else if (n.state === "queued") {
-          fill = "#FEF4DC";
-          stroke = "#B45309";
-          text = "#1F1D1A";
-        } else if (n.state === "removed") {
-          fill = "#F3ECE0";
-          stroke = "#E4DAC7";
-          text = "#595247";
-        }
+        const st = esc(n.state || "default");
         const sub = n.badge !== undefined
-          ? `<text x="${n.x}" y="${n.y + 29}" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#595247">${esc(n.badge)}</text>`
+          ? `<text class="svg-sub-label" x="${n.x}" y="${n.y + 30}" text-anchor="middle">${esc(n.badge)}</text>`
           : "";
         return `
           <g>
-            <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2" />
-            <text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="${text}">${esc(n.label || n.id)}</text>
+            <circle class="svg-node-circle svg-node-${st}" cx="${n.x}" cy="${n.y}" r="${r}" />
+            <text class="svg-node-label svg-label-${st}" x="${n.x}" y="${n.y + 4}" text-anchor="middle">${esc(n.label || n.id)}</text>
             ${sub}
           </g>
         `;
@@ -275,7 +225,7 @@
       .join("");
 
     const orderHtml = Array.isArray(viz.order)
-      ? `<div class="order-strip">ลำดับผลลัพธ์: ${viz.order.length ? esc(viz.order.join(" → ")) : "(ยังไม่เริ่ม)"}</div>`
+      ? `<div class="order-strip">ลำดับผลลัพธ์: ${viz.order.length ? esc(viz.order.join(" -> ")) : "(ยังไม่เริ่ม)"}</div>`
       : "";
 
     return `
@@ -293,6 +243,15 @@
     `;
   }
 
+  const RENDERERS = {
+    array: renderArray,
+    grid: renderGrid,
+    console: renderConsole,
+    stack: renderStack,
+    tree: renderTree,
+    graph: renderGraph
+  };
+
   function render(container, visuals) {
     if (!container) return;
     if (!Array.isArray(visuals) || visuals.length === 0) {
@@ -301,24 +260,7 @@
     }
 
     const html = visuals
-      .map((viz) => {
-        switch (viz.type) {
-          case "array":
-            return renderArray(viz);
-          case "grid":
-            return renderGrid(viz);
-          case "console":
-            return renderConsole(viz);
-          case "stack":
-            return renderStack(viz);
-          case "tree":
-            return renderTree(viz);
-          case "graph":
-            return renderGraph(viz);
-          default:
-            return "";
-        }
-      })
+      .map((viz) => (RENDERERS[viz.type] ? RENDERERS[viz.type](viz) : ""))
       .join("");
 
     container.innerHTML = `<div class="viz-stack">${html}</div>`;

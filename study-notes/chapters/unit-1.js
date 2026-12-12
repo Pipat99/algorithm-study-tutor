@@ -1,15 +1,7 @@
 (function (global) {
   "use strict";
 
-  function makeArrayViz(label, arr, ptrs, states) {
-    return {
-      type: "array",
-      title: `Objects: Array ${label}`,
-      items: arr,
-      pointers: ptrs || {},
-      states: states || {}
-    };
-  }
+  const { makeArrayViz } = global.AlgoUtils;
 
   global.AlgoRegistry.registerChapter({
     id: "unit-1",
@@ -74,11 +66,12 @@
     stages: [
       {
         id: "u1-q2-findneg",
-        label: "ด่าน 1 — ข้อ 2: findNeg (Best Case)",
-        posttestName: "Posttest 1 ข้อ 2 (Best Case)",
+        label: "ด่าน 1 — ข้อ 2: findNeg (Best O(1) vs Worst O(n))",
+        posttestName: "Posttest 1 ข้อ 2: findNeg",
         presets: [
-          { id: "small", label: "n = 4 (ติดลบตัวแรก)", input: [-12, 50, 4, 67] },
-          { id: "large", label: "n = 8 (ติดลบตัวแรก)", input: [-12, 50, 4, 67, 39, 22, 43, 2] }
+          { id: "best-4", label: "Best n=4 (ติดลบตัวแรก)", input: [-12, 50, 4, 67] },
+          { id: "best-8", label: "Best n=8 (ติดลบตัวแรก)", input: [-12, 50, 4, 67, 39, 22, 43, 2] },
+          { id: "worst-4", label: "Worst n=4 (ไม่มีติดลบ)", input: [72, 4, 90, 56] }
         ],
         customInput: {
           type: "number-list",
@@ -121,9 +114,10 @@
           });
 
           let foundIdx = -1;
+          let lastLine = 3;
           for (let i = 0; i < n; i++) {
             steps.push({
-              prev: i === 0 ? 3 : 4, next: 4, ops, vars: { n, i },
+              prev: lastLine, next: 4, ops, vars: { n, i },
               visuals: [makeArrayViz("L / intList", arr, { [i]: ["i"] }, { [i]: "compare" })],
               note: `รอบ i = ${i}: กำลังเช็ค intList[${i}] = ${arr[i]} < 0`
             });
@@ -131,30 +125,46 @@
             if (arr[i] < 0) {
               foundIdx = i;
               steps.push({
-                prev: 4, next: 5, ops, vars: { n, i, return: i },
+                prev: 4, next: 5, ops, vars: { n, i },
                 visuals: [makeArrayViz("L / intList", arr, { [i]: ["i"] }, { [i]: "found" })],
-                note: `เจอ ${arr[i]} < 0! ทำ return ${i} ออกทันทีโดยไม่ตรวจช่องที่เหลือ`
+                note: `เจอ ${arr[i]} < 0! กำลัง return ${i}`
+              });
+              steps.push({
+                prev: 5, next: 9, ops, vars: { n, i, return: i },
+                visuals: [makeArrayViz("L / intList", arr, { [i]: ["i"] }, { [i]: "found" })],
+                note: `ส่งค่า ${i} กลับไปที่ p แล้วออกทันที (ไม่ตรวจช่องที่เหลือ)`
               });
               break;
             }
+            lastLine = 4;
           }
           if (foundIdx === -1) {
             steps.push({
-              prev: 4, next: 6, ops, vars: { n, return: "None" },
+              prev: lastLine, next: 6, ops, vars: { n },
               visuals: [makeArrayViz("L / intList", arr)],
-              note: `ตรวจครบ ${n} ตัวไม่เจอเลขติดลบ จึง return None (กรณี Worst Case)`
+              note: `ตรวจครบ ${n} ตัวไม่เจอเลขติดลบ กำลัง return None`
+            });
+            steps.push({
+              prev: 6, next: 9, ops, vars: { n, return: "None" },
+              visuals: [makeArrayViz("L / intList", arr)],
+              note: `ส่ง None กลับไปที่ p (กรณี Worst Case เช็คครบ ${ops} ครั้ง)`
             });
           }
-          const bestCaseNote = foundIdx === 0
-            ? `เช็คแค่ ${ops} ครั้งแม้ n=${n}`
-            : `รอบนี้เช็ค ${ops} ครั้ง (Worst Case เมื่อไม่มีเลขติดลบตรงต้นลิสต์)`;
-          return { steps, summaryText: bestCaseNote };
+          const summaryText = foundIdx === 0
+            ? `Best Case: เช็คแค่ ${ops} ครั้งแม้ n=${n}`
+            : `Worst/รอบนี้: เช็ค ${ops} ครั้ง (n=${n})`;
+          return { steps, summaryText };
         },
         quiz: {
-          prompt: "Best Case ของ findNeg เมื่อเลขติดลบอยู่ช่องแรกคือ Big-O อะไร?",
-          options: ["O(1)", "O(logn)", "O(n)", "O(n^2)"],
-          answer: "O(1)",
-          explain: "มี return i อยู่กลางลูป พอเจอตัวแรกติดลบก็จบเลย ไม่ว่าลิสต์จะยาว 4 หรือ 1,000,000 ตัว ก็เช็คแค่ 1 ครั้ง"
+          prompt: "Best Case และ Worst Case ของ findNeg คือ Big-O อะไรตามลำดับ?",
+          options: [
+            "Best: O(1), Worst: O(n)",
+            "Best: O(n), Worst: O(n)",
+            "Best: O(1), Worst: O(1)",
+            "Best: O(logn), Worst: O(n)"
+          ],
+          answer: "Best: O(1), Worst: O(n)",
+          explain: "มี return i กลางลูป: Best (ตัวแรกติดลบ) จบใน 1 ครั้ง = O(1) | Worst (ไม่มีเลขติดลบ) ต้องวนครบ n ตัว = O(n)"
         }
       },
       {
@@ -210,24 +220,27 @@
             visuals: [makeArrayViz("S", arr)],
             note: "ตั้งค่าเริ่มต้น total = 0"
           });
+          let lastLine = 4;
           for (let j = 0; j < n; j += 2) {
             steps.push({
-              prev: j === 0 ? 4 : 5, next: 5, ops, vars: { n, total, j },
+              prev: lastLine, next: 5, ops, vars: { n, total, j },
               visuals: [makeArrayViz("S", arr, { [j]: ["j"] }, { [j]: "active" })],
-              note: `j กระโดดทีละ 2 -> j = ${j}`
+              note: `j กระโดดทีละ 2 -> ตอนนี้ j = ${j}`
             });
             total += arr[j];
             ops++;
+            const nextL = j + 2 < n ? 4 : 6;
             steps.push({
-              prev: 5, next: j + 2 < n ? 4 : 6, ops, vars: { n, total, j },
+              prev: 5, next: nextL, ops, vars: { n, total, j },
               visuals: [makeArrayViz("S", arr, { [j]: ["j"] }, { [j]: "found" })],
               note: `บวก S[${j}] (${arr[j]}) เข้า total ได้ ${total}`
             });
+            lastLine = nextL;
           }
           steps.push({
             prev: 6, next: 9, ops, vars: { n, total, return: total },
             visuals: [makeArrayViz("S", arr)],
-            note: `จบลูป! รวมทำงาน ${ops} รอบ (ประมาณ n/2)`
+            note: `จบลูป! คืนค่า ${total} (รวมทำงาน ${ops} รอบ = n/2)`
           });
           return { steps, summaryText: `n=${n} ทำไป ${ops} รอบ (n/2)` };
         },
@@ -272,17 +285,20 @@
           steps.push({ prev: null, next: 9, ops: 0, vars: {}, note: `เรียก function(${n})` });
           steps.push({ prev: 9, next: 2, ops: 0, vars: { n }, note: `เข้าสู่ฟังก์ชันด้วย n = ${n}` });
           steps.push({ prev: 2, next: 3, ops: 0, vars: { n, count: 0 }, note: "ตั้ง count = 0 แล้วเริ่มลูปแรก" });
+          let lastLine = 3;
           for (let i = 0; i < n; i++) {
-            steps.push({ prev: i === 0 ? 3 : 4, next: 4, ops, vars: { n, count, i }, note: `ลูปแรก: i = ${i}` });
+            steps.push({ prev: lastLine, next: 4, ops, vars: { n, count, i }, note: `ลูปแรก: i = ${i}` });
             count++;
             ops++;
-            steps.push({ prev: 4, next: i + 1 < n ? 3 : 5, ops, vars: { n, count, i }, note: `นับ count = ${count}` });
+            lastLine = i + 1 < n ? 3 : 5;
+            steps.push({ prev: 4, next: lastLine, ops, vars: { n, count, i }, note: `นับ count = ${count}` });
           }
           for (let j = 0; j < n; j++) {
-            steps.push({ prev: j === 0 ? 5 : 6, next: 6, ops, vars: { n, count, j }, note: `ลูปสอง (ต่อจากลูปแรก ไม่ได้ซ้อน): j = ${j}` });
+            steps.push({ prev: lastLine, next: 6, ops, vars: { n, count, j }, note: `ลูปสอง (ต่อจากลูปแรก ไม่ได้ซ้อน): j = ${j}` });
             count++;
             ops++;
-            steps.push({ prev: 6, next: j + 1 < n ? 5 : 7, ops, vars: { n, count, j }, note: `นับ count = ${count}` });
+            lastLine = j + 1 < n ? 5 : 7;
+            steps.push({ prev: 6, next: lastLine, ops, vars: { n, count, j }, note: `นับ count = ${count}` });
           }
           steps.push({ prev: 7, next: 9, ops, vars: { n, count, return: count }, note: `จบทั้ง 2 ลูป รวม n + n = ${ops} รอบ` });
           return { steps, summaryText: `n=${n} ทำไป ${ops} รอบ (2n)` };
@@ -327,8 +343,10 @@
           steps.push({ prev: null, next: 8, ops: 0, vars: {}, note: `เรียก function(${n})` });
           steps.push({ prev: 8, next: 2, ops: 0, vars: { n }, note: `เข้าฟังก์ชัน n = ${n}, ลูปในวิ่งคงที่ 25 รอบ` });
           steps.push({ prev: 2, next: 3, ops: 0, vars: { n, count: 0 }, note: "ตั้ง count = 0" });
+          let lastLine = 3;
           for (let i = 0; i < n; i++) {
-            steps.push({ prev: i === 0 ? 3 : 5, next: 4, ops, vars: { n, count, i }, note: `ลูปนอก i = ${i} (จะวนลูปใน 25 รอบ)` });
+            steps.push({ prev: lastLine, next: 4, ops, vars: { n, count, i }, note: `ลูปนอก i = ${i} (จะวนลูปใน 25 รอบ)` });
+            lastLine = 4;
             for (let j = 0; j < 25; j++) {
               count++;
               ops++;
@@ -338,6 +356,7 @@
                   prev: 5, next: nextL, ops, vars: { n, count, i, j },
                   note: j === 24 ? `จบลูปในของ i=${i} (ครบ 25 รอบ, count=${count})` : `i=${i}, j=${j} -> count=${count}`
                 });
+                lastLine = nextL;
               }
             }
           }
@@ -353,8 +372,8 @@
       },
       {
         id: "u1-q14-smallest",
-        label: "ด่าน 5 — ข้อ 14: findSmallest (Best Case)",
-        posttestName: "Posttest 1 ข้อ 14 (ไม่มี return กลางลูป)",
+        label: "ด่าน 5 — ข้อ 14: findSmallest (ไม่มี return กลางลูป)",
+        posttestName: "Posttest 1 ข้อ 14 (Best & Worst Case)",
         presets: [
           { id: "small", label: "n = 4 (น้อยสุดตัวแรก)", input: [2, 10, 51, 18] },
           { id: "large", label: "n = 8 (น้อยสุดตัวแรก)", input: [2, 10, 51, 18, 4, 31, 13, 9] }
@@ -405,24 +424,28 @@
             visuals: [makeArrayViz("theValues", arr, { 0: ["smallest"] }, { 0: "found" })],
             note: "เริ่มวน i ตั้งแต่ 1 ถึง n-1"
           });
+          let lastLine = 4;
           for (let i = 1; i < n; i++) {
             steps.push({
-              prev: i === 1 ? 4 : 5, next: 5, ops, vars: { n, smallest, i },
+              prev: lastLine, next: 5, ops, vars: { n, smallest, i },
               visuals: [makeArrayViz("theValues", arr, { [i]: ["i"] }, { [i]: "compare" })],
-              note: `เช็ค i = ${i} (แม้ตัวแรกน้อยสุดแล้วก็ออกกลางคันไม่ได้)`
+              note: `เช็ค i = ${i} (ถึงตัวแรกน้อยสุดแล้วก็ออกกลางคันไม่ได้)`
             });
             ops++;
             if (arr[i] < smallest) {
-              smallest = arr[i];
               steps.push({
                 prev: 5, next: 6, ops, vars: { n, smallest, i },
-                visuals: [makeArrayViz("theValues", arr, { [i]: ["i", "new"] }, { [i]: "active" })],
-                note: `${arr[i]} น้อยกว่า -> อัปเดต smallest = ${smallest}`
+                visuals: [makeArrayViz("theValues", arr, { [i]: ["i"] }, { [i]: "active" })],
+                note: `${arr[i]} < ${smallest} เป็นจริง! กำลังอัปเดต smallest`
               });
+              smallest = arr[i];
+              lastLine = 6;
+            } else {
+              lastLine = 5;
             }
           }
           steps.push({
-            prev: 5, next: 7, ops, vars: { n, smallest, return: smallest },
+            prev: lastLine, next: 7, ops, vars: { n, smallest, return: smallest },
             visuals: [makeArrayViz("theValues", arr)],
             note: `จบ! ต้องวนครบจนสุดลิสต์ (${ops} รอบ = n-1) ถึงค่อย return`
           });
@@ -468,16 +491,21 @@
           let ops = 0;
           const steps = [];
           steps.push({ prev: null, next: 9, ops: 0, vars: {}, note: `เรียก function(${n})` });
-          steps.push({ prev: 9, next: 3, ops: 0, vars: { n, count: 0 }, note: `ตั้ง count = 0 และ i = ${n}` });
+          steps.push({ prev: 9, next: 2, ops: 0, vars: { n }, note: `เข้าฟังก์ชัน ด้วย n = ${n}` });
+          steps.push({ prev: 2, next: 3, ops: 0, vars: { n, count: 0 }, note: "ตั้ง count = 0" });
+          steps.push({ prev: 3, next: 4, ops: 0, vars: { n, count: 0, i }, note: `กำหนด i = ${i} แล้วเช็คเงื่อนไข while` });
+
           while (i >= 1) {
-            steps.push({ prev: ops === 0 ? 3 : 6, next: 4, ops, vars: { n, count, i }, note: `เช็ค while ${i} >= 1 -> จริง` });
+            steps.push({ prev: 4, next: 5, ops, vars: { n, count, i }, note: `เงื่อนไข ${i} >= 1 เป็นจริง -> เพิ่ม count` });
             count++;
             ops++;
-            steps.push({ prev: 4, next: 5, ops, vars: { n, count, i }, note: `นับ count = ${count}` });
+            steps.push({ prev: 5, next: 6, ops, vars: { n, count, i }, note: `count = ${count} แล้วเตรียมหาร i ครึ่งหนึ่ง` });
             i = Math.floor(i / 2);
-            steps.push({ prev: 5, next: i >= 1 ? 6 : 7, ops, vars: { n, count, i }, note: `หารครึ่ง! i เหลือ ${i}` });
+            steps.push({ prev: 6, next: 4, ops, vars: { n, count, i }, note: `หารครึ่งแล้ว! ตอนนี้ i = ${i} (กลับไปเช็ค while)` });
           }
-          steps.push({ prev: 7, next: 9, ops, vars: { n, count, i, return: count }, note: `i = 0 < 1 หยุดลูป! ทำไปแค่ ${ops} รอบ` });
+
+          steps.push({ prev: 4, next: 7, ops, vars: { n, count, i }, note: `เงื่อนไข ${i} >= 1 เป็นเท็จ -> ออกจาก while` });
+          steps.push({ prev: 7, next: 9, ops, vars: { n, count, i, return: count }, note: `คืนค่า ${count} (ทำไปแค่ ${ops} รอบ)` });
           return { steps, summaryText: `n=${n} ทำไปแค่ ${ops} รอบ` };
         },
         quiz: {
@@ -520,23 +548,27 @@
           let ops = 0;
           const steps = [];
           steps.push({ prev: null, next: 10, ops: 0, vars: {}, note: `เรียก function(${n})` });
-          steps.push({ prev: 10, next: 3, ops: 0, vars: { n, count: 0 }, note: `มีลูปนอก for i in range(${n}) ครอบ while j //= 2 อยู่` });
+          steps.push({ prev: 10, next: 2, ops: 0, vars: { n }, note: `เข้าฟังก์ชัน n = ${n}` });
+          steps.push({ prev: 2, next: 3, ops: 0, vars: { n, count: 0 }, note: `มีลูปนอก for i in range(${n}) ครอบ while j //= 2 อยู่` });
+
+          let lastLine = 3;
           for (let i = 0; i < n; i++) {
             let j = n;
-            steps.push({ prev: i === 0 ? 3 : 7, next: 4, ops, vars: { n, count, i }, note: `ลูปนอกรอบ i = ${i} -> รีเซ็ต j = ${n} ใหม่` });
+            steps.push({ prev: lastLine, next: 4, ops, vars: { n, count, i }, note: `ลูปนอกรอบ i = ${i} -> กำลังตั้ง j = ${n}` });
+            steps.push({ prev: 4, next: 5, ops, vars: { n, count, i, j }, note: `j = ${j} เริ่มเช็ค while` });
             while (j >= 1) {
+              steps.push({ prev: 5, next: 6, ops, vars: { n, count, i, j }, note: `i=${i}, j=${j} >= 1 -> นับ count` });
               count++;
               ops++;
-              const nextJ = Math.floor(j / 2);
-              const nextL = nextJ >= 1 ? 5 : (i + 1 < n ? 3 : 8);
-              steps.push({
-                prev: 6, next: nextL, ops, vars: { n, count, i, j: nextJ },
-                note: `i=${i}: j=${j} -> count=${count}, หารครึ่งเหลือ ${nextJ}`
-              });
-              j = nextJ;
+              steps.push({ prev: 6, next: 7, ops, vars: { n, count, i, j }, note: `count = ${count}, เตรียมหาร j ครึ่งหนึ่ง` });
+              j = Math.floor(j / 2);
+              steps.push({ prev: 7, next: 5, ops, vars: { n, count, i, j }, note: `หารครึ่งแล้ว j = ${j}` });
             }
+            lastLine = 5;
           }
-          steps.push({ prev: 8, next: 10, ops, vars: { n, count, return: count }, note: `จบ! ลูปนอก ${n} รอบ x ลูปในหารครึ่ง = ${ops} รอบ` });
+
+          steps.push({ prev: lastLine, next: 8, ops, vars: { n, count }, note: `จบลูปนอกครบ ${n} รอบแล้ว` });
+          steps.push({ prev: 8, next: 10, ops, vars: { n, count, return: count }, note: `คืนค่า ${count} (ลูปนอก ${n} x ลูปในหารครึ่ง = ${ops} รอบ)` });
           return { steps, summaryText: `n=${n} ทำไป ${ops} รอบ` };
         },
         quiz: {
@@ -587,13 +619,20 @@
             visuals: [{ type: "grid", n, filled: [], active: null }],
             note: `ตาราง ${n} x ${n}: กำลังเติมเต็มรูปสี่เหลี่ยม`
           });
+          let lastLine = 3;
           for (let i = 0; i < n; i++) {
             steps.push({
-              prev: i === 0 ? 3 : 5, next: 4, ops, vars: { n, count, i },
+              prev: lastLine, next: 4, ops, vars: { n, count, i },
               visuals: [{ type: "grid", n, filled: filled.slice(), active: null }],
               note: `แถว i = ${i}: วิ่ง j ครบทุกช่อง (${n} ช่อง)`
             });
+            lastLine = 4;
             for (let j = 0; j < n; j++) {
+              steps.push({
+                prev: lastLine, next: 5, ops, vars: { n, count, i, j },
+                visuals: [{ type: "grid", n, filled: filled.slice(), active: `${i},${j}` }],
+                note: `กำลังนับช่อง (${i},${j})`
+              });
               count++;
               ops++;
               filled.push(`${i},${j}`);
@@ -603,6 +642,7 @@
                 visuals: [{ type: "grid", n, filled: filled.slice(), active: `${i},${j}` }],
                 note: `ช่อง (${i},${j}) -> count = ${count}`
               });
+              lastLine = nextL;
             }
           }
           steps.push({
@@ -660,13 +700,20 @@
             visuals: [{ type: "grid", n, filled: [], active: null }],
             note: "สังเกตรูปตารางด้านขวา! ลูปนี้เติมครึ่งหนึ่งของสี่เหลี่ยม = รูปสามเหลี่ยม"
           });
+          let lastLine = 3;
           for (let i = 0; i < n; i++) {
             steps.push({
-              prev: i === 0 ? 3 : 5, next: 4, ops, vars: { n, count, i },
+              prev: lastLine, next: 4, ops, vars: { n, count, i },
               visuals: [{ type: "grid", n, filled: filled.slice(), active: null }],
               note: `แถว i = ${i}: วิ่ง j แค่ 0..${i} (${i + 1} ช่อง)`
             });
+            lastLine = 4;
             for (let j = 0; j <= i; j++) {
+              steps.push({
+                prev: lastLine, next: 5, ops, vars: { n, count, i, j },
+                visuals: [{ type: "grid", n, filled: filled.slice(), active: `${i},${j}` }],
+                note: `กำลังนับช่อง (${i},${j})`
+              });
               count++;
               ops++;
               filled.push(`${i},${j}`);
@@ -676,6 +723,7 @@
                 visuals: [{ type: "grid", n, filled: filled.slice(), active: `${i},${j}` }],
                 note: `(${i},${j}) -> count = ${count}`
               });
+              lastLine = nextL;
             }
           }
           steps.push({
@@ -749,40 +797,55 @@
             visuals: [makeArrayViz("A", A)],
             note: `ลูปซ้อน 3 ชั้น: i (${n} รอบ) x j (${n} รอบ) x k (1+j รอบ)`
           });
+          let lastLine = 4;
           for (let i = 0; i < n; i++) {
             let total = 0;
             steps.push({
-              prev: i === 0 ? 4 : 9, next: 5, ops, vars: { n, count, i, total },
+              prev: lastLine, next: 5, ops, vars: { n, count, i, total },
               visuals: [makeArrayViz("A", A)],
               note: `ลูปนอก i = ${i} -> รีเซ็ต total = 0`
             });
+            lastLine = 5;
             for (let j = 0; j < n; j++) {
               for (let k = 0; k <= j; k++) {
                 total += A[k];
                 ops++;
                 if (n <= 3 || k === j) {
-                  const nextL = k < j ? 7 : (j + 1 < n ? 6 : 9);
                   steps.push({
-                    prev: 8, next: nextL, ops, vars: { n, count, i, j, k, total },
+                    prev: lastLine, next: 8, ops, vars: { n, count, i, j, k, total },
                     visuals: [makeArrayViz("A", A, { [k]: ["k"] }, { [k]: "active" })],
                     note: `i=${i}, j=${j}, k=${k}: บวก A[${k}] -> งานสะสม = ${ops}`
                   });
+                  lastLine = 8;
                 }
               }
             }
+            steps.push({
+              prev: lastLine, next: 9, ops, vars: { n, count, i, total },
+              visuals: [makeArrayViz("A", A)],
+              note: `เช็ค B[${i}] (${B[i]}) == total (${total})`
+            });
             if (B[i] === total) {
               count++;
               steps.push({
                 prev: 9, next: 10, ops, vars: { n, count, i, total },
                 visuals: [makeArrayViz("A", A)],
-                note: `B[${i}] == total (${total}) -> count เพิ่มเป็น ${count}`
+                note: `ตรงกัน! เพิ่ม count = ${count}`
               });
+              lastLine = 10;
+            } else {
+              lastLine = 9;
             }
           }
           steps.push({
+            prev: lastLine, next: 11, ops, vars: { n, count },
+            visuals: [makeArrayViz("A", A)],
+            note: `จบลูปนอกครบ ${n} รอบ`
+          });
+          steps.push({
             prev: 11, next: 15, ops, vars: { n, count, return: count },
             visuals: [makeArrayViz("A", A)],
-            note: `จบ 3 ชั้น! n=${n} ทำงานทั้งหมด ${ops} ครั้ง`
+            note: `คืนค่า ${count} (รวมทำงาน ${ops} ครั้ง)`
           });
           return { steps, summaryText: `n=${n} ทำไป ${ops} รอบ` };
         },

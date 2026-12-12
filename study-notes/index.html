@@ -73,13 +73,13 @@
             </svg>
             Export
           </button>
-          <label class="btn-outline" for="input-import-json" role="button" tabindex="0" aria-label="นำเข้าไฟล์ความคืบหน้า JSON">
+          <button class="btn-outline" id="btn-import-json" type="button" aria-label="นำเข้าไฟล์ความคืบหน้า JSON">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V9m0 0-4 4m4-4 4 4M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2" />
             </svg>
             Import
-          </label>
-          <input id="input-import-json" type="file" accept="application/json,.json" class="sr-only" />
+          </button>
+          <input id="input-import-json" type="file" accept="application/json,.json" tabindex="-1" hidden />
         </div>
         <div id="tools-toast" class="toast-inline" hidden></div>
         <p class="sidebar-note">รองรับเปิดในเครื่องและอัพขึ้นเว็บ พร้อมระบบเพิ่มบทใหม่แบบ Plugin</p>

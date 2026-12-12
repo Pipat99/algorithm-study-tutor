@@ -1,23 +1,7 @@
 (function (global) {
   "use strict";
 
-  function makeArrayViz(label, arr, ptrs, states) {
-    return {
-      type: "array",
-      title: `Objects: Array ${label}`,
-      items: arr.slice(),
-      pointers: ptrs || {},
-      states: states || {}
-    };
-  }
-
-  function makeConsoleViz(lines) {
-    return {
-      type: "console",
-      title: "Console Output (print(L))",
-      lines: lines.slice()
-    };
-  }
+  const { makeArrayViz, makeConsoleViz, makeRangeStates } = global.AlgoUtils;
 
   global.AlgoRegistry.registerChapter({
     id: "unit-4",
@@ -95,9 +79,7 @@
 
           function windowStates(lo, hi, extra) {
             const s = {};
-            for (let idx = 0; idx < n; idx++) {
-              if (idx < lo || idx > hi) s[idx] = "eliminated";
-            }
+            for (let idx = 0; idx < n; idx++) if (idx < lo || idx > hi) s[idx] = "eliminated";
             return Object.assign(s, extra || {});
           }
 
@@ -114,6 +96,7 @@
           });
 
           let found = false;
+          let lastLine = 2;
           while (low <= high) {
             const mid = Math.floor((low + high) / 2);
             ops++;
@@ -123,7 +106,7 @@
             ptrs[high] = (ptrs[high] || []).concat("high");
 
             steps.push({
-              prev: 5, next: 6, ops, vars: { target, low, mid, high },
+              prev: lastLine, next: 5, ops, vars: { target, low, mid, high },
               visuals: [makeArrayViz("data", data, ptrs, windowStates(low, high, { [mid]: "compare" }))],
               note: `จุดกึ่งกลาง mid = (${low}+${high})//2 = ${mid} -> เช็ค data[${mid}] = ${data[mid]}`
             });
@@ -131,31 +114,34 @@
             if (data[mid] === target) {
               found = true;
               steps.push({
-                prev: 6, next: 7, ops, vars: { target, low, mid, high, return: "True" },
+                prev: 5, next: 7, ops, vars: { target, low, mid, high, return: "True" },
                 visuals: [makeArrayViz("data", data, ptrs, windowStates(low, high, { [mid]: "found" }))],
                 note: `เจอแล้ว! data[${mid}] == ${target} -> คืน True (ค้นแค่ ${ops} ครั้ง)`
               });
+              lastLine = 7;
               break;
             } else if (data[mid] < target) {
               low = mid + 1;
               steps.push({
-                prev: 8, next: 9, ops, vars: { target, low, mid, high },
+                prev: 5, next: 9, ops, vars: { target, low, mid, high },
                 visuals: [makeArrayViz("data", data, {}, windowStates(low, high))],
                 note: `${data[mid]} < ${target} -> ตัดครึ่งซ้ายทิ้งทั้งหมด! เลื่อน low = ${low}`
               });
+              lastLine = 9;
             } else {
               high = mid - 1;
               steps.push({
-                prev: 10, next: 11, ops, vars: { target, low, mid, high },
+                prev: 5, next: 11, ops, vars: { target, low, mid, high },
                 visuals: [makeArrayViz("data", data, {}, windowStates(low, high))],
                 note: `${data[mid]} > ${target} -> ตัดครึ่งขวาทิ้งทั้งหมด! เลื่อน high = ${high}`
               });
+              lastLine = 11;
             }
           }
 
           if (!found) {
             steps.push({
-              prev: 4, next: 12, ops, vars: { target, low, high, return: "False" },
+              prev: lastLine, next: 12, ops, vars: { target, low, high, return: "False" },
               visuals: [makeArrayViz("data", data, {}, windowStates(1, 0))],
               note: `low (${low}) > high (${high}) แปลว่าไม่เหลือช่วงค้นหา -> คืน False`
             });
@@ -267,8 +253,18 @@
               });
               return true;
             } else if (data[mid] < target) {
+              steps.push({
+                prev: 5, next: 8, ops, vars: { low, mid, high },
+                visuals: [makeArrayViz("data", data, ptrs, windowStates(mid + 1, high)), stackViz()],
+                note: `${data[mid]} < ${target} -> เรียกซ้ำฝั่งขวา (low = ${mid + 1})`
+              });
               return recurse(mid + 1, high, 8);
             } else {
+              steps.push({
+                prev: 5, next: 10, ops, vars: { low, mid, high },
+                visuals: [makeArrayViz("data", data, ptrs, windowStates(low, mid - 1)), stackViz()],
+                note: `${data[mid]} > ${target} -> เรียกซ้ำฝั่งซ้าย (high = ${mid - 1})`
+              });
               return recurse(low, mid - 1, 10);
             }
           }
@@ -332,49 +328,60 @@
           let ops = 0;
           const steps = [];
 
-          function prefixStates(sortedLen, extra) {
-            const s = {};
-            for (let idx = 0; idx < sortedLen; idx++) s[idx] = "sorted";
-            return Object.assign(s, extra || {});
-          }
-
           steps.push({ prev: null, next: 11, ops: 0, vars: {}, visuals: [makeConsoleViz(prints)], note: "เตรียมสร้างลิสต์ L" });
           steps.push({ prev: 11, next: 12, ops: 0, vars: {}, visuals: [makeArrayViz("L", L), makeConsoleViz(prints)], note: "เรียก insertion_sort(L)" });
 
+          let lastLine = 12;
           for (let i = 1; i < n; i++) {
             const key = L[i];
             let j = i - 1;
             steps.push({
-              prev: i === 1 ? 12 : 9, next: 4, ops, vars: { i, key, j },
-              visuals: [makeArrayViz("L", L, { [i]: ["i(key)"], [j]: ["j"] }, prefixStates(i, { [i]: "active" })), makeConsoleViz(prints)],
+              prev: lastLine, next: 4, ops, vars: { i, key, j },
+              visuals: [makeArrayViz("L", L, { [i]: ["i(key)"], [j]: ["j"] }, makeRangeStates(0, i, "sorted", { [i]: "active" })), makeConsoleViz(prints)],
               note: `รอบที่ ${i}: หยิบ key = L[${i}] (${key}) เตรียมแทรกเข้าด้านซ้าย`
             });
+            lastLine = 4;
 
             while (j >= 0) {
               ops++;
               const gt = L[j] > key;
               steps.push({
-                prev: 5, next: gt ? 6 : 8, ops, vars: { i, key, j },
-                visuals: [makeArrayViz("L", L, { [j]: ["j"] }, prefixStates(i, { [j]: gt ? "swap" : "compare" })), makeConsoleViz(prints)],
+                prev: lastLine, next: 5, ops, vars: { i, key, j },
+                visuals: [makeArrayViz("L", L, { [j]: ["j"] }, makeRangeStates(0, i, "sorted", { [j]: gt ? "swap" : "compare" })), makeConsoleViz(prints)],
                 note: gt ? `L[${j}] (${L[j]}) > key (${key}) -> เลื่อน ${L[j]} ไปทางขวา` : `L[${j}] (${L[j]}) <= key (${key}) -> หยุดเลื่อน! เจอที่แทรกแล้ว`
               });
-              if (!gt) break;
+              if (!gt) {
+                lastLine = 5;
+                break;
+              }
               L[j + 1] = L[j];
               j--;
+              steps.push({
+                prev: 5, next: 7, ops, vars: { i, key, j },
+                visuals: [makeArrayViz("L", L, j >= 0 ? { [j]: ["j"] } : {}, makeRangeStates(0, i + 1, "sorted")), makeConsoleViz(prints)],
+                note: `เลื่อนขวาแล้วลด j เหลือ ${j}`
+              });
+              lastLine = 7;
             }
 
             L[j + 1] = key;
+            steps.push({
+              prev: lastLine, next: 8, ops, vars: { i, key, j },
+              visuals: [makeArrayViz("L", L, { [j + 1]: ["แทรก"] }, makeRangeStates(0, i + 1, "sorted", { [j + 1]: "found" })), makeConsoleViz(prints)],
+              note: `วาง key (${key}) ลงช่อง ${j + 1}`
+            });
             prints.push(`[${L.join(", ")}]`);
             steps.push({
               prev: 8, next: 9, ops, vars: { i, key, j },
-              visuals: [makeArrayViz("L", L, { [j + 1]: ["แทรก"] }, prefixStates(i + 1, { [j + 1]: "found" })), makeConsoleViz(prints)],
-              note: `วาง key (${key}) ลงช่อง ${j + 1} แล้ว print(L)`
+              visuals: [makeArrayViz("L", L, { [j + 1]: ["แทรก"] }, makeRangeStates(0, i + 1, "sorted")), makeConsoleViz(prints)],
+              note: `print(L) จบรอบที่ ${i}`
             });
+            lastLine = 9;
           }
 
           steps.push({
-            prev: 9, next: 12, ops, vars: { n },
-            visuals: [makeArrayViz("L", L, {}, prefixStates(n)), makeConsoleViz(prints)],
+            prev: lastLine, next: 12, ops, vars: { n },
+            visuals: [makeArrayViz("L", L, {}, makeRangeStates(0, n, "sorted")), makeConsoleViz(prints)],
             note: `เรียงเสร็จแล้ว! เปรียบเทียบใน while ไปทั้งหมด ${ops} ครั้ง`
           });
           return { steps, summaryText: `n=${n} เปรียบเทียบ ${ops} ครั้ง` };
@@ -408,6 +415,8 @@
             "    return order",
             "",
             'nodes = ["C1", "C2", "C3", "C4", "C5"]',
+            'adj = {"C1":["C3"], "C2":["C3"], "C3":["C4","C5"], "C4":["C5"], "C5":[]}',
+            'indeg = {"C1":0, "C2":0, "C3":2, "C4":1, "C5":2}',
             "ans = topo_sort(nodes, adj, indeg)"
           ];
         },
@@ -451,11 +460,12 @@
           }
 
           steps.push({
-            prev: null, next: 13, ops: 0, vars: { q: "[C1,C2]" },
+            prev: null, next: 15, ops: 0, vars: { q: "[C1,C2]" },
             visuals: [dagViz(null)],
-            note: "จุดที่เส้นชี้เข้า (in-degree) เป็น 0 ตอนเริ่มคือ C1 และ C2"
+            note: "กำหนด nodes, adj, indeg แล้วเรียก topo_sort(...) (จุดเข้า 0 คือ C1, C2)"
           });
 
+          let lastLine = 15;
           while (q.length > 0) {
             const u = q.shift();
             ops++;
@@ -469,15 +479,17 @@
                 newlyZero.push(v);
               }
             }
+            const nextL = adj[u].length ? 8 : 5;
             steps.push({
-              prev: 5, next: 8, ops, vars: { u, q: `[${q.join(",")}]` },
+              prev: lastLine, next: nextL, ops, vars: { u, q: `[${q.join(",")}]` },
               visuals: [dagViz(u)],
               note: `ตัดจุด ${u} และเส้นออกจาก ${u} -> ${newlyZero.length ? `${newlyZero.join(", ")} มี in-degree เหลือ 0 แล้ว!` : "อัปเดต in-degree เพื่อนบ้าน"}`
             });
+            lastLine = nextL;
           }
 
           steps.push({
-            prev: 10, next: 13, ops, vars: { return: `[${order.join(",")}]` },
+            prev: lastLine, next: 10, ops, vars: { return: `[${order.join(",")}]` },
             visuals: [dagViz(null)],
             note: `เรียงลำดับวิชา/งานครบแล้ว: ${order.join(" -> ")}`
           });

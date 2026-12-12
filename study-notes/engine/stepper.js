@@ -1,37 +1,15 @@
 (function (global) {
   "use strict";
 
+  const { esc } = global.AlgoUtils;
   let activeTimer = null;
   let activeKeyHandler = null;
 
-  function esc(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function cloneValue(val) {
-    return JSON.parse(JSON.stringify(val));
-  }
-
-  function stopPlayback() {
-    if (activeTimer) {
-      clearInterval(activeTimer);
-      activeTimer = null;
-    }
-  }
-
-  function cleanup() {
-    stopPlayback();
-    if (activeKeyHandler) {
-      document.removeEventListener("keydown", activeKeyHandler);
-      activeKeyHandler = null;
-    }
-  }
-
-  function parseNumberList(raw, minLen, maxLen, minVal, maxVal) {
+  function parseNumberList(raw, bounds) {
+    const minLen = bounds.minLen || 2;
+    const maxLen = bounds.maxLen || 8;
+    const minVal = bounds.minVal ?? -999;
+    const maxVal = bounds.maxVal ?? 999;
     const parts = String(raw || "")
       .split(/[\s,]+/)
       .map((s) => s.trim())
@@ -53,78 +31,83 @@
     return { ok: true, value: nums };
   }
 
-  function parseCustomInput(spec, listVal, extraVal) {
-    if (!spec) return { ok: false, error: "ด่านนี้ไม่รองรับ Custom Input" };
-
-    if (spec.type === "number-list") {
-      return parseNumberList(listVal, spec.minLen || 2, spec.maxLen || 8, spec.minVal ?? -999, spec.maxVal ?? 999);
+  function parseBoundedInt(raw, min, max, label) {
+    const trimmed = String(raw || "").trim();
+    if (!/^-?\d+$/.test(trimmed)) {
+      return { ok: false, error: `กรุณากรอกค่า ${label} เป็นจำนวนเต็ม` };
     }
-
-    if (spec.type === "sorted-list-target") {
-      const parsedList = parseNumberList(listVal, spec.minLen || 2, spec.maxLen || 10, -999, 999);
-      if (!parsedList.ok) return parsedList;
-      if (!/^-?\d+$/.test(String(extraVal || "").trim())) {
-        return { ok: false, error: "กรุณาใส่ค่า target เป็นจำนวนเต็ม" };
-      }
-      const sorted = parsedList.value.slice().sort((a, b) => a - b);
-      const target = Number(String(extraVal).trim());
-      return { ok: true, value: { data: sorted, target } };
+    const val = Number(trimmed);
+    if (val < min || val > max) {
+      return { ok: false, error: `ค่า ${label} ต้องอยู่ระหว่าง ${min} ถึง ${max}` };
     }
-
-    if (spec.type === "number-range") {
-      const raw = String(listVal || "").trim();
-      if (!/^-?\d+$/.test(raw)) {
-        return { ok: false, error: "กรุณากรอกจำนวนเต็ม" };
-      }
-      const n = Number(raw);
-      const min = spec.min ?? 1;
-      const max = spec.max ?? 12;
-      if (n < min || n > max) {
-        return { ok: false, error: `ค่า n ต้องอยู่ระหว่าง ${min} ถึง ${max} เพื่อไม่ให้สเต็ปยาวเกินไป` };
-      }
-      return { ok: true, value: n };
-    }
-
-    if (spec.type === "text-pattern") {
-      const text = String(listVal || "").trim();
-      const pattern = String(extraVal || "").trim();
-      if (text.length < 2 || text.length > 18) {
-        return { ok: false, error: "ข้อความหลัก (T) ต้องยาว 2 ถึง 18 ตัวอักษร" };
-      }
-      if (pattern.length < 1 || pattern.length > 8) {
-        return { ok: false, error: "คำที่ค้นหา (P) ต้องยาว 1 ถึง 8 ตัวอักษร" };
-      }
-      if (pattern.length > text.length) {
-        return { ok: false, error: "คำที่ค้นหา (P) ต้องไม่ยาวกว่าข้อความหลัก (T)" };
-      }
-      return { ok: true, value: { text, pattern } };
-    }
-
-    if (spec.type === "bst-op") {
-      const raw = String(listVal || "").trim();
-      if (!/^-?\d+$/.test(raw)) {
-        return { ok: false, error: "กรุณากรอกค่า k เป็นจำนวนเต็ม" };
-      }
-      const k = Number(raw);
-      if (k < -99 || k > 999) {
-        return { ok: false, error: "ค่า k ต้องอยู่ระหว่าง -99 ถึง 999" };
-      }
-      return { ok: true, value: k };
-    }
-
-    return { ok: false, error: "ไม่รู้จักชนิด Input" };
+    return { ok: true, value: val };
   }
 
-  function formatInputForCustomField(spec, input) {
-    if (!spec || input === undefined) return { main: "", extra: "" };
-    if (spec.type === "number-list") return { main: Array.isArray(input) ? input.join(", ") : "", extra: "" };
-    if (spec.type === "sorted-list-target") {
-      return { main: Array.isArray(input.data) ? input.data.join(", ") : "", extra: String(input.target ?? "") };
+  const INPUT_ADAPTERS = {
+    "number-list": {
+      format: (_, input) => ({ main: Array.isArray(input) ? input.join(", ") : "", extra: "" }),
+      parse: (spec, mainVal) => parseNumberList(mainVal, spec),
+      isCompactMain: false,
+      needsExtra: false
+    },
+    "sorted-list-target": {
+      format: (_, input) => ({ main: Array.isArray(input.data) ? input.data.join(", ") : "", extra: String(input.target ?? "") }),
+      parse: (spec, mainVal, extraVal) => {
+        const listRes = parseNumberList(mainVal, spec);
+        if (!listRes.ok) return listRes;
+        const targetRes = parseBoundedInt(extraVal, -999, 999, "target");
+        if (!targetRes.ok) return targetRes;
+        return {
+          ok: true,
+          value: { data: listRes.value.slice().sort((a, b) => a - b), target: targetRes.value }
+        };
+      },
+      isCompactMain: false,
+      needsExtra: true
+    },
+    "number-range": {
+      format: (_, input) => ({ main: String(input), extra: "" }),
+      parse: (spec, mainVal) => parseBoundedInt(mainVal, spec.min ?? 1, spec.max ?? 12, "n"),
+      isCompactMain: true,
+      needsExtra: false
+    },
+    "text-pattern": {
+      format: (_, input) => ({ main: String(input.text || ""), extra: String(input.pattern || "") }),
+      parse: (_, mainVal, extraVal) => {
+        const text = String(mainVal || "").trim();
+        const pattern = String(extraVal || "").trim();
+        if (text.length < 2 || text.length > 18) return { ok: false, error: "ข้อความหลัก (T) ต้องยาว 2 ถึง 18 ตัวอักษร" };
+        if (pattern.length < 1 || pattern.length > 8) return { ok: false, error: "คำที่ค้นหา (P) ต้องยาว 1 ถึง 8 ตัวอักษร" };
+        if (pattern.length > text.length) return { ok: false, error: "คำที่ค้นหา (P) ต้องไม่ยาวกว่าข้อความหลัก (T)" };
+        return { ok: true, value: { text, pattern } };
+      },
+      isCompactMain: false,
+      needsExtra: true
+    },
+    "bst-op": {
+      format: (_, input) => ({ main: String(typeof input === "number" ? input : (input && input.k !== undefined ? input.k : "")), extra: "" }),
+      parse: (_, mainVal, __, currentInput) => {
+        const res = parseBoundedInt(mainVal, -99, 999, "k");
+        if (!res.ok) return res;
+        if (currentInput && typeof currentInput === "object" && Array.isArray(currentInput.treeArr)) {
+          return { ok: true, value: { treeArr: currentInput.treeArr.slice(), k: res.value } };
+        }
+        return res;
+      },
+      isCompactMain: true,
+      needsExtra: false
     }
-    if (spec.type === "number-range") return { main: String(input), extra: "" };
-    if (spec.type === "text-pattern") return { main: String(input.text || ""), extra: String(input.pattern || "") };
-    if (spec.type === "bst-op") return { main: String(input.k ?? input), extra: "" };
-    return { main: "", extra: "" };
+  };
+
+  function cleanup() {
+    if (activeTimer) {
+      clearInterval(activeTimer);
+      activeTimer = null;
+    }
+    if (activeKeyHandler) {
+      document.removeEventListener("keydown", activeKeyHandler);
+      activeKeyHandler = null;
+    }
   }
 
   function mount(container, config) {
@@ -132,6 +115,8 @@
     if (!container || !config || !config.chapter) return;
 
     const { chapter, initialStageId, onSolved, onGoNextChapter } = config;
+    const stateApi = config.state || global.AlgoState;
+    const vizApi = config.visualizers || global.AlgoVisualizers;
     const stages = chapter.stages || [];
     if (!stages.length) {
       container.innerHTML = `<div class="info-card">ยังไม่มีด่านในบทนี้</div>`;
@@ -141,37 +126,50 @@
     let stageIdx = Math.max(0, stages.findIndex((s) => s.id === initialStageId));
     let presetIdx = 0;
     let customActive = false;
-    let currentInput = cloneValue(stages[stageIdx].presets[0].input);
+    let currentInput = stages[stageIdx].presets && stages[stageIdx].presets.length
+      ? JSON.parse(JSON.stringify(stages[stageIdx].presets[0].input))
+      : null;
     let stepIdx = 0;
     let speedMs = 520;
     let chosenAnswer = null;
+    let model = buildModel();
 
-    function getCurrentStage() {
-      return stages[stageIdx];
+    function buildModel() {
+      const stage = stages[stageIdx];
+      const inputCopy = JSON.parse(JSON.stringify(currentInput));
+      return {
+        stage,
+        lines: stage.getLines(inputCopy),
+        trace: stage.buildTrace(JSON.parse(JSON.stringify(currentInput)))
+      };
     }
 
-    function buildCurrentModel() {
-      const stage = getCurrentStage();
-      const lines = stage.getLines(cloneValue(currentInput));
-      const trace = stage.buildTrace(cloneValue(currentInput));
-      return { stage, lines, trace };
+    function stopTimerAndSync() {
+      if (activeTimer) {
+        clearInterval(activeTimer);
+        activeTimer = null;
+      }
+      const btnPlay = document.getElementById("btn-play");
+      if (btnPlay) btnPlay.textContent = "Play";
     }
 
-    let model = buildCurrentModel();
-
-    function renderCustomInputHtml(stage) {
-      if (!stage.customInput) return "";
+    function renderCustomForm(stage) {
       const spec = stage.customInput;
-      const defaults = formatInputForCustomField(spec, currentInput);
-      const needsSecond = spec.type === "sorted-list-target" || spec.type === "text-pattern";
-      const mainLabel = spec.mainLabel || (spec.type === "number-range" ? "ค่า n:" : spec.type === "bst-op" ? "ค่า k:" : spec.type === "text-pattern" ? "T:" : "Input:");
-      const extraLabel = spec.extraLabel || (spec.type === "sorted-list-target" ? "target:" : "P:");
+      if (!spec) return "";
+      const adapter = INPUT_ADAPTERS[spec.type];
+      if (!adapter && typeof spec.parse !== "function") return "";
+
+      const defaults = adapter ? adapter.format(spec, currentInput) : { main: "", extra: "" };
+      const needsExtra = adapter ? adapter.needsExtra : Boolean(spec.extraLabel);
+      const compactCls = adapter && adapter.isCompactMain ? "custom-input-sm" : "";
+      const mainLabel = spec.mainLabel || (spec.type === "number-range" ? "ค่า n:" : spec.type === "bst-op" ? "ค่า k:" : "Input:");
+      const extraLabel = spec.extraLabel || "target:";
 
       return `
         <form class="custom-bar" id="custom-input-form" novalidate>
           <label for="custom-main">${esc(mainLabel)}</label>
-          <input id="custom-main" class="custom-input ${spec.type === "number-range" || spec.type === "bst-op" ? "custom-input-sm" : ""}" type="text" value="${esc(defaults.main)}" placeholder="${esc(spec.placeholder || "")}" />
-          ${needsSecond ? `
+          <input id="custom-main" class="custom-input ${compactCls}" type="text" value="${esc(defaults.main)}" placeholder="${esc(spec.placeholder || "")}" />
+          ${needsExtra ? `
             <label for="custom-extra">${esc(extraLabel)}</label>
             <input id="custom-extra" class="custom-input custom-input-sm" type="text" value="${esc(defaults.extra)}" placeholder="${esc(spec.extraPlaceholder || "")}" />
           ` : ""}
@@ -185,7 +183,7 @@
       const stage = model.stage;
       const stageOptionsHtml = stages
         .map((s, idx) => {
-          const solvedMark = global.AlgoState && global.AlgoState.isSolved(s.id) ? "[ผ่าน] " : "";
+          const solvedMark = stateApi && stateApi.isSolved(s.id) ? "[ผ่าน] " : "";
           return `<option value="${idx}" ${idx === stageIdx ? "selected" : ""}>${esc(solvedMark + s.label)}</option>`;
         })
         .join("");
@@ -207,12 +205,12 @@
             <div class="stage-row">
               <label for="stage-select" class="sr-only">เลือกด่าน</label>
               <select id="stage-select" class="stage-select">${stageOptionsHtml}</select>
-              <div class="preset-group">
+              <div class="preset-group" id="preset-group">
                 <span class="preset-label">ตัวอย่าง:</span>
                 ${presetsHtml}
               </div>
             </div>
-            ${renderCustomInputHtml(stage)}
+            ${renderCustomForm(stage)}
           </div>
 
           <div class="tutor-grid">
@@ -323,8 +321,8 @@
       }
 
       const vizRoot = document.getElementById("visualizers-root");
-      if (vizRoot && global.AlgoVisualizers) {
-        global.AlgoVisualizers.render(vizRoot, st.visuals || []);
+      if (vizRoot && vizApi) {
+        vizApi.render(vizRoot, st.visuals || []);
       }
 
       const slider = document.getElementById("step-slider");
@@ -342,27 +340,19 @@
       if (btnLast) btnLast.disabled = stepIdx >= steps.length - 1;
     }
 
-    function updatePlayButton() {
-      const btnPlay = document.getElementById("btn-play");
-      if (btnPlay) btnPlay.textContent = activeTimer ? "Pause" : "Play";
-    }
-
-    function stopAndSyncPlay() {
-      stopPlayback();
-      updatePlayButton();
-    }
-
     function switchStage(newIdx) {
-      stopAndSyncPlay();
+      stopTimerAndSync();
       stageIdx = newIdx;
       presetIdx = 0;
       customActive = false;
       chosenAnswer = null;
-      currentInput = cloneValue(stages[stageIdx].presets[0].input);
+      currentInput = stages[stageIdx].presets && stages[stageIdx].presets.length
+        ? JSON.parse(JSON.stringify(stages[stageIdx].presets[0].input))
+        : null;
       stepIdx = 0;
-      model = buildCurrentModel();
-      if (global.AlgoState) {
-        global.AlgoState.setLastVisited(chapter.id, stages[stageIdx].id);
+      model = buildModel();
+      if (stateApi) {
+        stateApi.setLastVisited(chapter.id, stages[stageIdx].id);
       }
       renderShell();
     }
@@ -372,16 +362,14 @@
       chosenAnswer = chosen;
       const ok = chosen === stage.quiz.answer;
 
-      document.querySelectorAll(".quiz-opt-btn").forEach((btn) => {
+      document.querySelectorAll("#quiz-options .quiz-opt-btn").forEach((btn) => {
         const v = btn.dataset.opt;
         btn.classList.remove("correct", "wrong");
-        if (v === chosen) {
-          btn.classList.add(ok ? "correct" : "wrong");
-        }
+        if (v === chosen) btn.classList.add(ok ? "correct" : "wrong");
       });
 
-      if (ok && global.AlgoState) {
-        global.AlgoState.markSolved(stage.id);
+      if (ok && stateApi) {
+        stateApi.markSolved(stage.id);
         const sel = document.getElementById("stage-select");
         if (sel && sel.options[stageIdx]) {
           sel.options[stageIdx].textContent = `[ผ่าน] ${stage.label}`;
@@ -400,49 +388,59 @@
           : typeof onGoNextChapter === "function"
             ? `<button type="button" id="btn-go-next-chapter" class="next-stage-btn">ไปบทถัดไป →</button>`
             : "";
-
         const summary = model.trace.summaryText ? ` [${esc(model.trace.summaryText)}]` : "";
         fb.innerHTML = `<strong>ถูกต้อง (${esc(stage.quiz.answer)})</strong> — ${esc(stage.quiz.explain)}${summary}${nextHtml}`;
 
         const nextStageBtn = document.getElementById("btn-go-next-stage");
-        if (nextStageBtn) {
-          nextStageBtn.addEventListener("click", () => switchStage(stageIdx + 1));
-        }
+        if (nextStageBtn) nextStageBtn.addEventListener("click", () => switchStage(stageIdx + 1));
         const nextChapBtn = document.getElementById("btn-go-next-chapter");
-        if (nextChapBtn) {
-          nextChapBtn.addEventListener("click", () => onGoNextChapter());
-        }
+        if (nextChapBtn) nextChapBtn.addEventListener("click", () => onGoNextChapter());
       } else {
         fb.innerHTML = `<strong>ยังไม่ตรงกับ ${esc(chosen)}</strong> — ลองสลับตัวอย่างหรือกด <strong>&gt;|</strong> ดูจำนวนงานหลัก (Ops) และพฤติกรรมของโค้ดเทียบกันครับ`;
       }
     }
 
     function bindEvents() {
+      cleanup();
+
       const stageSel = document.getElementById("stage-select");
       if (stageSel) {
         stageSel.addEventListener("change", () => switchStage(Number(stageSel.value)));
       }
 
-      document.querySelectorAll(".preset-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          stopAndSyncPlay();
+      const presetGroup = document.getElementById("preset-group");
+      if (presetGroup) {
+        presetGroup.addEventListener("click", (e) => {
+          const btn = e.target.closest(".preset-btn");
+          if (!btn) return;
+          stopTimerAndSync();
           presetIdx = Number(btn.dataset.preset);
           customActive = false;
-          currentInput = cloneValue(model.stage.presets[presetIdx].input);
+          currentInput = JSON.parse(JSON.stringify(model.stage.presets[presetIdx].input));
           stepIdx = 0;
-          model = buildCurrentModel();
+          model = buildModel();
           renderShell();
         });
-      });
+      }
 
       const customForm = document.getElementById("custom-input-form");
       if (customForm) {
         customForm.addEventListener("submit", (e) => {
           e.preventDefault();
+          const spec = model.stage.customInput;
           const mainEl = document.getElementById("custom-main");
           const extraEl = document.getElementById("custom-extra");
           const errEl = document.getElementById("custom-error");
-          const parsed = parseCustomInput(model.stage.customInput, mainEl ? mainEl.value : "", extraEl ? extraEl.value : "");
+          const mainVal = mainEl ? mainEl.value : "";
+          const extraVal = extraEl ? extraEl.value : "";
+
+          const adapter = spec ? INPUT_ADAPTERS[spec.type] : null;
+          const parsed = typeof spec.parse === "function"
+            ? spec.parse(mainVal, extraVal, currentInput)
+            : adapter
+              ? adapter.parse(spec, mainVal, extraVal, currentInput)
+              : { ok: false, error: "ไม่รู้จักชนิด Input" };
+
           if (!parsed.ok) {
             if (errEl) {
               errEl.textContent = parsed.error;
@@ -451,11 +449,11 @@
             return;
           }
           if (errEl) errEl.hidden = true;
-          stopAndSyncPlay();
+          stopTimerAndSync();
           customActive = true;
-          currentInput = cloneValue(parsed.value);
+          currentInput = JSON.parse(JSON.stringify(parsed.value));
           stepIdx = 0;
-          model = buildCurrentModel();
+          model = buildModel();
           renderShell();
         });
       }
@@ -468,25 +466,15 @@
       const speedSel = document.getElementById("speed-select");
       const slider = document.getElementById("step-slider");
 
-      if (btnFirst) btnFirst.addEventListener("click", () => { stopAndSyncPlay(); stepIdx = 0; renderStep(); });
-      if (btnPrev) btnPrev.addEventListener("click", () => { stopAndSyncPlay(); if (stepIdx > 0) { stepIdx--; renderStep(); } });
-      if (btnNext) btnNext.addEventListener("click", () => { stopAndSyncPlay(); if (stepIdx < model.trace.steps.length - 1) { stepIdx++; renderStep(); } });
-      if (btnLast) btnLast.addEventListener("click", () => { stopAndSyncPlay(); stepIdx = model.trace.steps.length - 1; renderStep(); });
+      if (btnFirst) btnFirst.addEventListener("click", () => { stopTimerAndSync(); stepIdx = 0; renderStep(); });
+      if (btnPrev) btnPrev.addEventListener("click", () => { stopTimerAndSync(); if (stepIdx > 0) { stepIdx--; renderStep(); } });
+      if (btnNext) btnNext.addEventListener("click", () => { stopTimerAndSync(); if (stepIdx < model.trace.steps.length - 1) { stepIdx++; renderStep(); } });
+      if (btnLast) btnLast.addEventListener("click", () => { stopTimerAndSync(); stepIdx = model.trace.steps.length - 1; renderStep(); });
       if (slider) {
         slider.addEventListener("input", () => {
-          stopAndSyncPlay();
+          stopTimerAndSync();
           stepIdx = Number(slider.value);
           renderStep();
-        });
-      }
-
-      if (speedSel) {
-        speedSel.addEventListener("change", () => {
-          speedMs = Number(speedSel.value);
-          if (activeTimer) {
-            stopPlayback();
-            startTimer();
-          }
         });
       }
 
@@ -497,25 +485,37 @@
             stepIdx++;
             renderStep();
           } else {
-            stopAndSyncPlay();
+            stopTimerAndSync();
           }
         }, speedMs);
-        updatePlayButton();
+        const btn = document.getElementById("btn-play");
+        if (btn) btn.textContent = "Pause";
       }
 
-      if (btnPlay) {
-        btnPlay.addEventListener("click", () => {
+      if (speedSel) {
+        speedSel.addEventListener("change", () => {
+          speedMs = Number(speedSel.value);
           if (activeTimer) {
-            stopAndSyncPlay();
-          } else {
+            stopTimerAndSync();
             startTimer();
           }
         });
       }
 
-      document.querySelectorAll(".quiz-opt-btn").forEach((btn) => {
-        btn.addEventListener("click", () => applyQuizResult(btn.dataset.opt));
-      });
+      if (btnPlay) {
+        btnPlay.addEventListener("click", () => {
+          if (activeTimer) stopTimerAndSync();
+          else startTimer();
+        });
+      }
+
+      const quizOpts = document.getElementById("quiz-options");
+      if (quizOpts) {
+        quizOpts.addEventListener("click", (e) => {
+          const btn = e.target.closest(".quiz-opt-btn");
+          if (btn) applyQuizResult(btn.dataset.opt);
+        });
+      }
 
       if (chosenAnswer) {
         applyQuizResult(chosenAnswer);
@@ -525,18 +525,18 @@
         const tag = (e.target && e.target.tagName) || "";
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         if (e.key === "ArrowLeft") {
-          stopAndSyncPlay();
+          stopTimerAndSync();
           if (stepIdx > 0) { stepIdx--; renderStep(); }
         } else if (e.key === "ArrowRight") {
-          stopAndSyncPlay();
+          stopTimerAndSync();
           if (stepIdx < model.trace.steps.length - 1) { stepIdx++; renderStep(); }
         }
       };
       document.addEventListener("keydown", activeKeyHandler);
     }
 
-    if (global.AlgoState) {
-      global.AlgoState.setLastVisited(chapter.id, stages[stageIdx].id);
+    if (stateApi) {
+      stateApi.setLastVisited(chapter.id, stages[stageIdx].id);
     }
     renderShell();
   }

@@ -1,23 +1,7 @@
 (function (global) {
   "use strict";
 
-  function makeArrayViz(label, arr, ptrs, states) {
-    return {
-      type: "array",
-      title: `Objects: Array ${label}`,
-      items: arr.slice(),
-      pointers: ptrs || {},
-      states: states || {}
-    };
-  }
-
-  function makeConsoleViz(lines) {
-    return {
-      type: "console",
-      title: "Console Output (print(L))",
-      lines: lines.slice()
-    };
-  }
+  const { makeArrayViz, makeConsoleViz, makeRangeStates } = global.AlgoUtils;
 
   global.AlgoRegistry.registerChapter({
     id: "unit-3",
@@ -55,7 +39,7 @@
         topic: "Bubble Sort แบบมีตัวแปร swapped (Best vs Worst Case)",
         wrong: "Best: Omega(n^2), Worst: O(n)",
         right: "Best: Omega(n), Worst: O(n^2)",
-        tip: "จำสลับกัน! กดสลับ Preset 'Best [0,1,2,3,4]' กับ 'Worst [4,3,2,1,0]' ในด่าน Bubble Sort แล้วดูจำนวน Ops เทียบกันจะจำแม่นทันที"
+        tip: "จำสลับกัน! กดสลับ Preset 'Best [0, 1, 2, 3, 4]' กับ 'Worst [4, 3, 2, 1, 0]' ในด่าน Bubble Sort แล้วดูจำนวน Ops เทียบกันจะจำแม่นทันที"
       }
     ],
     stages: [
@@ -97,50 +81,37 @@
           let ops = 0;
           const steps = [];
 
-          function sortedStates(upto, extra) {
-            const s = {};
-            for (let idx = 0; idx < upto; idx++) s[idx] = "sorted";
-            return Object.assign(s, extra || {});
-          }
+          steps.push({ prev: null, next: 11, ops: 0, vars: {}, visuals: [makeConsoleViz(prints)], note: "เตรียมสร้างลิสต์ L" });
+          steps.push({ prev: 11, next: 12, ops: 0, vars: {}, visuals: [makeArrayViz("L", L), makeConsoleViz(prints)], note: "ได้ลิสต์ L แล้ว เรียก selection_sort(L)" });
+          steps.push({ prev: 12, next: 2, ops: 0, vars: { n }, visuals: [makeArrayViz("L", L), makeConsoleViz(prints)], note: `เข้าสู่ฟังก์ชัน: ความยาวลิสต์ n = ${n}` });
 
-          steps.push({
-            prev: null, next: 11, ops: 0, vars: {},
-            visuals: [makeConsoleViz(prints)],
-            note: "เตรียมสร้างลิสต์ L"
-          });
-          steps.push({
-            prev: 11, next: 12, ops: 0, vars: {},
-            visuals: [makeArrayViz("L", L), makeConsoleViz(prints)],
-            note: "ได้ลิสต์ L แล้ว เรียก selection_sort(L)"
-          });
-          steps.push({
-            prev: 12, next: 2, ops: 0, vars: { n },
-            visuals: [makeArrayViz("L", L), makeConsoleViz(prints)],
-            note: `เข้าสู่ฟังก์ชัน: ความยาวลิสต์ n = ${n}`
-          });
-
+          let lastLine = 2;
           for (let i = 0; i < n - 1; i++) {
             let minIdx = i;
             steps.push({
-              prev: i === 0 ? 2 : 9, next: 4, ops, vars: { n, i, min_idx: minIdx },
-              visuals: [makeArrayViz("L", L, { [i]: ["i", "min"] }, sortedStates(i, { [i]: "active" })), makeConsoleViz(prints)],
+              prev: lastLine, next: 4, ops, vars: { n, i, min_idx: minIdx },
+              visuals: [makeArrayViz("L", L, { [i]: ["i", "min"] }, makeRangeStates(0, i, "sorted", { [i]: "active" })), makeConsoleViz(prints)],
               note: `รอบที่ ${i + 1}: สมมติตัวน้อยสุดอยู่ที่ i = ${i} (ค่า ${L[minIdx]})`
             });
+            lastLine = 4;
 
             for (let j = i + 1; j < n; j++) {
               ops++;
               steps.push({
-                prev: j === i + 1 ? 4 : 6, next: 6, ops, vars: { n, i, min_idx: minIdx, j },
-                visuals: [makeArrayViz("L", L, { [i]: ["i"], [minIdx]: ["min"], [j]: ["j"] }, sortedStates(i, { [minIdx]: "active", [j]: "compare" })), makeConsoleViz(prints)],
+                prev: lastLine, next: 6, ops, vars: { n, i, min_idx: minIdx, j },
+                visuals: [makeArrayViz("L", L, { [i]: ["i"], [minIdx]: ["min"], [j]: ["j"] }, makeRangeStates(0, i, "sorted", { [minIdx]: "active", [j]: "compare" })), makeConsoleViz(prints)],
                 note: `เทียบ L[${j}] (${L[j]}) < L[${minIdx}] (${L[minIdx]}) -> ${L[j] < L[minIdx] ? "จริง!" : "เท็จ"}`
               });
               if (L[j] < L[minIdx]) {
                 minIdx = j;
                 steps.push({
                   prev: 6, next: 7, ops, vars: { n, i, min_idx: minIdx, j },
-                  visuals: [makeArrayViz("L", L, { [i]: ["i"], [minIdx]: ["min", "j"] }, sortedStates(i, { [minIdx]: "active" })), makeConsoleViz(prints)],
+                  visuals: [makeArrayViz("L", L, { [i]: ["i"], [minIdx]: ["min", "j"] }, makeRangeStates(0, i, "sorted", { [minIdx]: "active" })), makeConsoleViz(prints)],
                   note: `เจอตัวน้อยกว่า! ย้าย min_idx = ${minIdx} (${L[minIdx]})`
                 });
+                lastLine = 7;
+              } else {
+                lastLine = 6;
               }
             }
 
@@ -148,22 +119,23 @@
             L[i] = L[minIdx];
             L[minIdx] = tmp;
             steps.push({
-              prev: 7, next: 8, ops, vars: { n, i, min_idx: minIdx },
-              visuals: [makeArrayViz("L", L, { [i]: ["i"], [minIdx]: ["min"] }, sortedStates(i, { [i]: "swap", [minIdx]: "swap" })), makeConsoleViz(prints)],
+              prev: lastLine, next: 8, ops, vars: { n, i, min_idx: minIdx },
+              visuals: [makeArrayViz("L", L, { [i]: ["i"], [minIdx]: ["min"] }, makeRangeStates(0, i, "sorted", { [i]: "swap", [minIdx]: "swap" })), makeConsoleViz(prints)],
               note: i === minIdx ? `ตำแหน่ง i=${i} น้อยสุดอยู่แล้ว (สลับกับตัวเอง)` : `สลับ L[${i}] กับ L[${minIdx}] -> ได้ ${L[i]} มาอยู่ช่อง ${i}`
             });
 
             prints.push(`[${L.join(", ")}]`);
             steps.push({
               prev: 8, next: 9, ops, vars: { n, i },
-              visuals: [makeArrayViz("L", L, {}, sortedStates(i + 1)), makeConsoleViz(prints)],
+              visuals: [makeArrayViz("L", L, {}, makeRangeStates(0, i + 1, "sorted")), makeConsoleViz(prints)],
               note: `print(L) จบรอบที่ ${i + 1}`
             });
+            lastLine = 9;
           }
 
           steps.push({
-            prev: 9, next: 12, ops, vars: { n },
-            visuals: [makeArrayViz("L", L, {}, sortedStates(n)), makeConsoleViz(prints)],
+            prev: lastLine, next: 12, ops, vars: { n },
+            visuals: [makeArrayViz("L", L, {}, makeRangeStates(0, n, "sorted")), makeConsoleViz(prints)],
             note: `เรียงเสร็จสมบูรณ์! รวมเปรียบเทียบ ${ops} ครั้ง (เท่ากันทั้ง Best และ Worst)`
           });
           return { steps, summaryText: `n=${n} เปรียบเทียบ ${ops} ครั้งเสมอ` };
@@ -220,30 +192,26 @@
           let ops = 0;
           const steps = [];
 
-          function tailSortedStates(i, extra) {
-            const s = {};
-            for (let idx = n - i; idx < n; idx++) s[idx] = "sorted";
-            return Object.assign(s, extra || {});
-          }
-
           steps.push({ prev: null, next: 13, ops: 0, vars: {}, visuals: [makeConsoleViz(prints)], note: "เตรียมสร้างลิสต์ L" });
           steps.push({ prev: 13, next: 14, ops: 0, vars: {}, visuals: [makeArrayViz("L", L), makeConsoleViz(prints)], note: "เรียก bubble_sort(L)" });
           steps.push({ prev: 14, next: 2, ops: 0, vars: { n }, visuals: [makeArrayViz("L", L), makeConsoleViz(prints)], note: `ความยาว n = ${n}` });
 
+          let lastLine = 2;
           for (let i = 0; i < n - 1; i++) {
             let swapped = false;
             steps.push({
-              prev: i === 0 ? 2 : 10, next: 4, ops, vars: { n, i, swapped: "False" },
-              visuals: [makeArrayViz("L", L, {}, tailSortedStates(i)), makeConsoleViz(prints)],
+              prev: lastLine, next: 4, ops, vars: { n, i, swapped: "False" },
+              visuals: [makeArrayViz("L", L, {}, makeRangeStates(n - i, n, "sorted")), makeConsoleViz(prints)],
               note: `รอบที่ ${i + 1}: ตั้ง swapped = False`
             });
+            lastLine = 4;
 
             for (let j = 0; j < n - 1 - i; j++) {
               ops++;
               const needSwap = L[j] > L[j + 1];
               steps.push({
-                prev: j === 0 ? 4 : 6, next: 6, ops, vars: { n, i, j, swapped: swapped ? "True" : "False" },
-                visuals: [makeArrayViz("L", L, { [j]: ["j"], [j + 1]: ["j+1"] }, tailSortedStates(i, { [j]: "compare", [j + 1]: "compare" })), makeConsoleViz(prints)],
+                prev: lastLine, next: 6, ops, vars: { n, i, j, swapped: swapped ? "True" : "False" },
+                visuals: [makeArrayViz("L", L, { [j]: ["j"], [j + 1]: ["j+1"] }, makeRangeStates(n - i, n, "sorted", { [j]: "compare", [j + 1]: "compare" })), makeConsoleViz(prints)],
                 note: `เทียบคู่ติดกัน ${L[j]} > ${L[j + 1]} -> ${needSwap ? "สลับ!" : "ไม่ต้องสลับ"}`
               });
               if (needSwap) {
@@ -252,33 +220,48 @@
                 L[j + 1] = tmp;
                 swapped = true;
                 steps.push({
-                  prev: 6, next: 8, ops, vars: { n, i, j, swapped: "True" },
-                  visuals: [makeArrayViz("L", L, { [j]: ["j"], [j + 1]: ["j+1"] }, tailSortedStates(i, { [j]: "swap", [j + 1]: "swap" })), makeConsoleViz(prints)],
-                  note: `สลับแล้วและตั้ง swapped = True`
+                  prev: 6, next: 7, ops, vars: { n, i, j, swapped: "False" },
+                  visuals: [makeArrayViz("L", L, { [j]: ["j"], [j + 1]: ["j+1"] }, makeRangeStates(n - i, n, "sorted", { [j]: "swap", [j + 1]: "swap" })), makeConsoleViz(prints)],
+                  note: `สลับค่า L[${j}] กับ L[${j + 1}]`
                 });
+                steps.push({
+                  prev: 7, next: 8, ops, vars: { n, i, j, swapped: "True" },
+                  visuals: [makeArrayViz("L", L, { [j]: ["j"], [j + 1]: ["j+1"] }, makeRangeStates(n - i, n, "sorted", { [j]: "swap", [j + 1]: "swap" })), makeConsoleViz(prints)],
+                  note: "ตั้ง swapped = True"
+                });
+                lastLine = 8;
+              } else {
+                lastLine = 6;
               }
             }
 
             prints.push(`[${L.join(", ")}]`);
             steps.push({
-              prev: 8, next: 9, ops, vars: { n, i, swapped: swapped ? "True" : "False" },
-              visuals: [makeArrayViz("L", L, {}, tailSortedStates(i + 1)), makeConsoleViz(prints)],
+              prev: lastLine, next: 9, ops, vars: { n, i, swapped: swapped ? "True" : "False" },
+              visuals: [makeArrayViz("L", L, {}, makeRangeStates(n - i - 1, n, "sorted")), makeConsoleViz(prints)],
               note: `print(L) จบรอบที่ ${i + 1}`
+            });
+            steps.push({
+              prev: 9, next: 10, ops, vars: { n, i, swapped: swapped ? "True" : "False" },
+              visuals: [makeArrayViz("L", L, {}, makeRangeStates(n - i - 1, n, "sorted")), makeConsoleViz(prints)],
+              note: `เช็ค if not swapped (swapped = ${swapped ? "True" : "False"})`
             });
 
             if (!swapped) {
               steps.push({
-                prev: 9, next: 11, ops, vars: { n, i, swapped: "False" },
-                visuals: [makeArrayViz("L", L, {}, tailSortedStates(n)), makeConsoleViz(prints)],
-                note: `swapped ยังเป็น False! แปลว่าเรียงหมดแล้ว -> break ออกทันที!`
+                prev: 10, next: 11, ops, vars: { n, i, swapped: "False" },
+                visuals: [makeArrayViz("L", L, {}, makeRangeStates(0, n, "sorted")), makeConsoleViz(prints)],
+                note: "swapped ยังเป็น False! แปลว่าเรียงหมดแล้ว -> break ออกทันที!"
               });
+              lastLine = 11;
               break;
             }
+            lastLine = 10;
           }
 
           steps.push({
-            prev: 11, next: 14, ops, vars: { n },
-            visuals: [makeArrayViz("L", L, {}, tailSortedStates(n)), makeConsoleViz(prints)],
+            prev: lastLine, next: 14, ops, vars: { n },
+            visuals: [makeArrayViz("L", L, {}, makeRangeStates(0, n, "sorted")), makeConsoleViz(prints)],
             note: `จบการทำงาน! เปรียบเทียบไปทั้งหมด ${ops} ครั้ง`
           });
           return { steps, summaryText: `n=${n} เปรียบเทียบ ${ops} ครั้ง` };
@@ -322,8 +305,8 @@
             "            return i",
             "    return -1",
             "",
-            `T = "${input.text}"`,
-            `P = "${input.pattern}"`,
+            `T = ${JSON.stringify(input.text)}`,
+            `P = ${JSON.stringify(input.pattern)}`,
             "pos = string_match(T, P)"
           ];
         },
@@ -335,11 +318,16 @@
           let ops = 0;
           const steps = [];
 
-          steps.push({ prev: null, next: 11, ops: 0, vars: {}, note: "สร้างข้อความหลัก T และคำค้นหา P" });
+          steps.push({ prev: null, next: 11, ops: 0, vars: {}, note: "สร้างข้อความหลัก T" });
+          steps.push({
+            prev: 11, next: 12, ops: 0, vars: {},
+            visuals: [makeArrayViz("T (Text)", T)],
+            note: "สร้างคำค้นหา P"
+          });
           steps.push({
             prev: 12, next: 13, ops: 0, vars: {},
             visuals: [makeArrayViz("T (Text)", T), makeArrayViz("P (Pattern)", P)],
-            note: `เรียก string_match("${text}", "${pattern}")`
+            note: `เรียก string_match(T, P)`
           });
           steps.push({
             prev: 13, next: 3, ops: 0, vars: { n, m },
@@ -348,13 +336,15 @@
           });
 
           let foundAt = -1;
+          let lastLine = 3;
           for (let i = 0; i <= n - m; i++) {
             let j = 0;
             steps.push({
-              prev: i === 0 ? 3 : 5, next: 5, ops, vars: { i, j },
+              prev: lastLine, next: 4, ops, vars: { i },
               visuals: [makeArrayViz("T (Text)", T, { [i]: ["i"] }, { [i]: "active" }), makeArrayViz("P (Pattern)", P, { 0: ["j"] }, { 0: "active" })],
-              note: `วาง P เริ่มเทียบที่ตำแหน่ง i = ${i}`
+              note: `วาง P เริ่มเทียบที่ตำแหน่ง i = ${i} -> ตั้ง j = 0`
             });
+            lastLine = 4;
             while (j < m) {
               ops++;
               const match = P[j] === T[i + j];
@@ -368,30 +358,49 @@
               pStates[j] = match ? "found" : "swap";
 
               steps.push({
-                prev: 5, next: match ? 6 : 7, ops, vars: { i, j },
+                prev: lastLine, next: 5, ops, vars: { i, j },
                 visuals: [
                   makeArrayViz("T (Text)", T, { [i]: ["i"], [i + j]: ["i+j"] }, tStates),
                   makeArrayViz("P (Pattern)", P, { [j]: ["j"] }, pStates)
                 ],
                 note: match
                   ? `T[${i + j}] ('${T[i + j]}') == P[${j}] ('${P[j]}') -> ตรงกัน! เลื่อน j`
-                  : `T[${i + j}] ('${T[i + j]}') != P[${j}] ('${P[j]}') -> ไม่ตรง! เลื่อน i ช่องถัดไป`
+                  : `T[${i + j}] ('${T[i + j]}') != P[${j}] ('${P[j]}') -> ไม่ตรง! ออกจาก while`
               });
-              if (!match) break;
+              if (!match) {
+                lastLine = 5;
+                break;
+              }
               j++;
+              steps.push({
+                prev: 5, next: 6, ops, vars: { i, j },
+                visuals: [
+                  makeArrayViz("T (Text)", T, { [i]: ["i"], [i + j - 1]: ["match"] }, tStates),
+                  makeArrayViz("P (Pattern)", P, { [j - 1]: ["match"] }, pStates)
+                ],
+                note: `j เพิ่มเป็น ${j}`
+              });
+              lastLine = 6;
             }
+            steps.push({
+              prev: lastLine, next: 7, ops, vars: { i, j },
+              visuals: [makeArrayViz("T (Text)", T, { [i]: ["i"] }), makeArrayViz("P (Pattern)", P)],
+              note: `เช็ค if j == m (${j} == ${m})`
+            });
+            lastLine = 7;
             if (j === m) {
               foundAt = i;
-              const tWin = {};
-              const pWin = {};
-              for (let k = 0; k < m; k++) {
-                tWin[i + k] = "found";
-                pWin[k] = "found";
-              }
+              const tWin = makeRangeStates(i, i + m, "found");
+              const pWin = makeRangeStates(0, m, "found");
               steps.push({
                 prev: 7, next: 8, ops, vars: { i, j, return: i },
                 visuals: [makeArrayViz("T (Text)", T, { [i]: ["match"] }, tWin), makeArrayViz("P (Pattern)", P, {}, pWin)],
                 note: `j == m (${m})! พบคำที่ตำแหน่ง index ${i}`
+              });
+              steps.push({
+                prev: 8, next: 13, ops, vars: { pos: i },
+                visuals: [makeArrayViz("T (Text)", T, { [i]: ["match"] }, tWin), makeArrayViz("P (Pattern)", P, {}, pWin)],
+                note: `ส่งค่า ${i} กลับไปที่ pos`
               });
               break;
             }
@@ -399,7 +408,7 @@
 
           if (foundAt === -1) {
             steps.push({
-              prev: 7, next: 9, ops, vars: { return: -1 },
+              prev: lastLine, next: 9, ops, vars: { return: -1 },
               visuals: [makeArrayViz("T (Text)", T), makeArrayViz("P (Pattern)", P)],
               note: `ไม่พบ Pattern ใน Text -> คืน -1 (เทียบไป ${ops} ครั้ง)`
             });
@@ -472,7 +481,7 @@
           ];
           const adj = { A: ["B", "C"], B: ["D", "E"], C: ["E"], D: [], E: [] };
 
-          function graphViz(visited, activeId, frontier, activeEdge) {
+          function graphViz(visited, activeId, frontier) {
             const vSet = new Set(visited);
             const fSet = new Set(frontier);
             const nodes = baseNodes.map((n) => ({
@@ -481,11 +490,7 @@
               y: n.y,
               state: n.id === activeId ? "active" : vSet.has(n.id) ? "visited" : fSet.has(n.id) ? "queued" : "default"
             }));
-            const edges = baseEdges.map((e) => ({
-              from: e.from,
-              to: e.to,
-              state: activeEdge && ((activeEdge[0] === e.from && activeEdge[1] === e.to) || (activeEdge[0] === e.to && activeEdge[1] === e.from)) ? "active" : "default"
-            }));
+            const edges = baseEdges.map((e) => ({ from: e.from, to: e.to, state: "default" }));
             return { type: "graph", title: `Graph (${mode})`, directed: false, width: 340, height: 195, nodes, edges, order: visited.slice() };
           }
 
@@ -500,6 +505,7 @@
               visuals: [graphViz(visited, null, stack), { type: "stack", mode: "stack", title: "Stack (LIFO)", items: [{ label: "A", top: true }] }],
               note: 'สร้างกราฟ G และเรียก dfs(G, "A")'
             });
+            let lastLine = 12;
             while (stack.length > 0) {
               const v = stack.pop();
               ops++;
@@ -507,21 +513,25 @@
                 visited.push(v);
                 const pushNeighbors = adj[v].filter((u) => !visited.includes(u)).slice().reverse();
                 for (const u of pushNeighbors) stack.push(u);
+                const nextL = pushNeighbors.length ? 8 : 3;
                 steps.push({
-                  prev: 4, next: 6, ops, vars: { v, visited: `[${visited.join(",")}]` },
+                  prev: lastLine, next: nextL, ops, vars: { v, visited: `[${visited.join(",")}]` },
                   visuals: [
                     graphViz(visited, v, stack),
                     {
-                      type: "stack", mode: "stack", title: "Stack (หลังดึง " + v + " แล้วดันเพื่อนบ้าน)",
+                      type: "stack", mode: "stack", title: "Stack (หลังดึง " + v + ")",
                       items: stack.map((x, idx) => ({ label: x, top: idx === stack.length - 1 }))
                     }
                   ],
-                  note: `ดึง ${v} จากยอด Stack -> เยี่ยม ${v} แล้วดันเพื่อนบ้าน [${adj[v].join(",")}]`
+                  note: pushNeighbors.length
+                    ? `ดึง ${v} จากยอด Stack -> เยี่ยม ${v} แล้วดันเพื่อนบ้าน [${adj[v].join(",")}]`
+                    : `ดึง ${v} จากยอด Stack -> เยี่ยม ${v} (ไม่มีเพื่อนบ้านใหม่แล้ว)`
                 });
+                lastLine = nextL;
               }
             }
             steps.push({
-              prev: 9, next: 12, ops, vars: { return: `[${visited.join(",")}]` },
+              prev: lastLine, next: 9, ops, vars: { return: `[${visited.join(",")}]` },
               visuals: [graphViz(visited, null, []), { type: "stack", mode: "stack", title: "Stack (ว่างแล้ว)", items: [] }],
               note: `DFS เสร็จสิ้น! ลำดับคือ ${visited.join(" -> ")} (ลุยลึกทาง B ก่อนค่อยกลับมา C)`
             });
@@ -533,6 +543,7 @@
               visuals: [graphViz(visited, "A", queue), { type: "stack", mode: "queue", title: "Queue (FIFO)", items: [{ label: "A", top: true }] }],
               note: 'สร้างกราฟ G และเรียก bfs(G, "A") โดยใส่ A เข้า Queue'
             });
+            let lastLine = 12;
             while (queue.length > 0) {
               const v = queue.shift();
               ops++;
@@ -544,8 +555,9 @@
                   added.push(u);
                 }
               }
+              const nextL = added.length ? 8 : 3;
               steps.push({
-                prev: 4, next: 8, ops, vars: { v, visited: `[${visited.join(",")}]` },
+                prev: lastLine, next: nextL, ops, vars: { v, visited: `[${visited.join(",")}]` },
                 visuals: [
                   graphViz(visited, v, queue),
                   {
@@ -555,9 +567,10 @@
                 ],
                 note: added.length ? `ดึง ${v} ออกหัวแถว -> พบเพื่อนบ้านใหม่ [${added.join(",")}] ต่อท้าย Queue` : `ดึง ${v} ออกหัวแถว (ไม่มีเพื่อนบ้านใหม่แล้ว)`
               });
+              lastLine = nextL;
             }
             steps.push({
-              prev: 9, next: 12, ops, vars: { return: `[${visited.join(",")}]` },
+              prev: lastLine, next: 9, ops, vars: { return: `[${visited.join(",")}]` },
               visuals: [graphViz(visited, null, []), { type: "stack", mode: "queue", title: "Queue (ว่างแล้ว)", items: [] }],
               note: `BFS เสร็จสิ้น! ลำดับคือ ${visited.join(" -> ")} (กวาดครบชั้น B, C ก่อนค่อยลง D, E)`
             });

@@ -1,6 +1,7 @@
 (function (global) {
   "use strict";
 
+  const { esc } = global.AlgoUtils;
   const registry = global.AlgoRegistry;
   const state = global.AlgoState;
   const stepper = global.AlgoStepper;
@@ -11,6 +12,7 @@
   const last = state.getLastVisited();
   let activeView = last.chapterId && registry.getChapter(last.chapterId) ? last.chapterId : (chapters[0] ? chapters[0].id : "mistakes");
   let pendingStageId = last.stageId || null;
+  let toastTimer = null;
 
   const sidebar = document.getElementById("sidebar");
   const backdrop = document.getElementById("sidebar-backdrop");
@@ -19,24 +21,19 @@
   const mistakesNav = document.getElementById("nav-mistakes");
   const mainContent = document.getElementById("main-content");
   const exportBtn = document.getElementById("btn-export-json");
+  const importBtn = document.getElementById("btn-import-json");
   const importInput = document.getElementById("input-import-json");
   const toastEl = document.getElementById("tools-toast");
 
-  function esc(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function showToast(msg, isOk) {
     if (!toastEl) return;
+    if (toastTimer) clearTimeout(toastTimer);
     toastEl.textContent = msg;
     toastEl.className = `toast-inline ${isOk ? "ok" : "err"}`;
     toastEl.hidden = false;
-    setTimeout(() => {
+    toastTimer = setTimeout(() => {
       toastEl.hidden = true;
+      toastTimer = null;
     }, 4000);
   }
 
@@ -48,8 +45,9 @@
   }
 
   function updateProgressUI() {
-    const total = registry.getTotalStageCount();
-    const solved = state.getSolvedCount();
+    const allIds = registry.getAllStageIds();
+    const total = allIds.length;
+    const solved = state.getSolvedCount(allIds);
     const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
 
     const textEl = document.getElementById("overall-progress-text");
@@ -82,15 +80,6 @@
         `;
       })
       .join("");
-
-    unitNav.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeView = btn.dataset.view;
-        pendingStageId = null;
-        setDrawerOpen(false);
-        renderAll();
-      });
-    });
 
     if (mistakesNav) {
       mistakesNav.classList.toggle("active", activeView === "mistakes");
@@ -129,16 +118,19 @@
         <h2>คลังจุดที่เคยพลาดจาก Posttest</h2>
         <p style="margin:0; color: var(--text-muted);">รวมจุดที่เคยตอบผิดหรือสับสน พร้อมปุ่มกระโดดไปลองไล่โค้ดทีละสเต็ปในด่านนั้นทันที</p>
       </section>
-      ${cards || `<div class="info-card">ยังไม่มีรายการจุดผิดพลาด</div>`}
+      <div id="mistakes-list">${cards || `<div class="info-card">ยังไม่มีรายการจุดผิดพลาด</div>`}</div>
     `;
 
-    mainContent.querySelectorAll(".jump-stage-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
+    const listEl = document.getElementById("mistakes-list");
+    if (listEl) {
+      listEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".jump-stage-btn");
+        if (!btn) return;
         activeView = btn.dataset.chapter;
         pendingStageId = btn.dataset.stage;
         renderAll();
       });
-    });
+    }
   }
 
   function renderChapterView(chapter) {
@@ -191,6 +183,8 @@
     stepper.mount(document.getElementById("stepper-mount"), {
       chapter,
       initialStageId: pendingStageId,
+      state,
+      visualizers: global.AlgoVisualizers,
       onSolved: () => renderSidebar(),
       onGoNextChapter: hasNext
         ? () => {
@@ -213,6 +207,17 @@
       if (ch) renderChapterView(ch);
       else renderMistakesView();
     }
+  }
+
+  if (unitNav) {
+    unitNav.addEventListener("click", (e) => {
+      const btn = e.target.closest(".nav-btn");
+      if (!btn) return;
+      activeView = btn.dataset.view;
+      pendingStageId = null;
+      setDrawerOpen(false);
+      renderAll();
+    });
   }
 
   if (menuBtn) {
@@ -244,7 +249,8 @@
     });
   }
 
-  if (importInput) {
+  if (importBtn && importInput) {
+    importBtn.addEventListener("click", () => importInput.click());
     importInput.addEventListener("change", () => {
       const file = importInput.files && importInput.files[0];
       if (!file) return;

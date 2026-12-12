@@ -71,4 +71,22 @@
 
 > ทุกครั้งที่ `/improve-codebase-architecture`, `/code-review` หรือการทดสอบเบราว์เซอร์พบ Bug หรือ Critical Issue ให้เพิ่มรายการลงที่นี่พร้อมสาเหตุและวิธีป้องกัน
 
-- *(รอการบันทึกหลังจากรัน Architecture Review & Code Review รอบแรก)*
+1. **Keydown Listener Leak (`engine/stepper.js`) — 2026-12-12**
+   - **อาการ:** เมื่อเปลี่ยนด่าน เปลี่ยน Preset หรือรัน Custom Input ฟังก์ชัน `renderShell()` เรียก `bindEvents()` ซ้ำโดยไม่ถอด `keydown` listener เก่า ทำให้กดลูกศรซ้าย/ขวาครั้งเดียวข้ามหลายสเต็ป
+   - **วิธีป้องกัน:** เรียก `cleanup()` (ถอด `activeKeyHandler` และล้าง `setInterval`) ทุกครั้งที่เริ่ม `bindEvents()`
+2. **SVG `<marker>` ID Collision (`engine/visualizers.js`) — 2026-12-12**
+   - **อาการ:** `renderGraph()` ใช้ `id="algo-graph-arrow"` คงที่ และ hardcode สี/ฟอนต์ใน SVG ทำให้เสี่ยง ID ชนกันและไม่ซิงค์กับธีม
+   - **วิธีป้องกัน:** สร้าง ID แบบไม่ซ้ำด้วยตัวนับ (`algo-graph-arrow-${++graphSeq}`) และใช้คลาส CSS + CSS custom properties ทั้งหมด
+3. **Trace `prev`/`next` Line Mismatch & Non-Runnable Python (`chapters/unit-1..5.js`) — 2026-12-12**
+   - **อาการ:** บางสเต็ปข้ามเลขบรรทัดจริง (เช่น `break` บน Worst Case Bubble Sort, `min_idx = j` บน Best Case Selection Sort, `j //= 2` ในข้อ 12) และโค้ด `topo_sort`, `tree_search/insert/delete` ขาดตัวแปร/คลาสตั้งต้นทำให้รันจริงไม่ครบ และ `string_match` ไม่ escape `"`
+   - **วิธีป้องกัน:** บังคับใช้ตัวแปรติดตาม `lastLine` ให้ `prev` ตรงกับบรรทัดที่เพิ่งทำงานจริง, ใช้ `JSON.stringify()` ครอบ String Input, และใส่คลาส `Node` + helper ให้โค้ด Python รันได้ครบทุกด่าน
+4. **Custom Input Context Loss (`chapters/unit-5.js`, `engine/stepper.js`) — 2026-12-12**
+   - **อาการ:** กรอก `k` ในโหมด BST Search หลังเลือก Preset ต้นไม้เอียงข้าง (`skewed`) แล้วโครงสร้าง `treeArr` หายกลับเป็นต้นไม้สมดุล เพราะ Adapter คืนค่าตัวเลขเดี่ยว
+   - **วิธีป้องกัน:** แยก `INPUT_ADAPTERS` ออกจาก switch-case และส่ง `currentInput` เข้าไปรักษาบริบทของ Preset เดิมไว้เสมอ รวมถึงจำกัดช่วงของ `target` ให้ปลอดภัย
+5. **Accessibility & Typography Violations (`index.html`, `styles.css`) — 2026-12-12**
+   - **อาการ:** ปุ่ม Import ใช้ `<label role="button">` ที่ไม่รองรับ Space/Enter + `<input class="sr-only">` ซ้ำซ้อน Tab stop, `.cheat-details { overflow: hidden; }` ตัดเส้น `:focus-visible`, ฟอนต์ป้ายบางจุดเล็กกว่า `12px`, และปุ่มมือถือบางตัวเล็กกว่า `44px`
+   - **วิธีป้องกัน:** ใช้ `<button type="button">` จริงทั้งหมด, ไม่ใส่ `overflow: hidden` ครอบ element ที่มี focus ring, คุมขนาดตัวอักษรขั้นต่ำ `0.8rem` (`12px`+) และตั้ง `min-height: 44px` ใน `@media (max-width: 840px)` สำหรับปุ่มควบคุมทุกตัว
+6. **Toast Timer Race & Stale Progress (`engine/app.js`, `engine/state.js`) — 2026-12-12**
+   - **อาการ:** กด Export/Import ถี่ๆ แล้ว `setTimeout` เก่ามาซ่อนข้อความใหม่ และ `getSolvedCount()` เดิมนับรวม ID เก่าที่ไม่อยู่ในระบบทำให้ % เกิน 100 ได้
+   - **วิธีป้องกัน:** ล้าง `clearTimeout(toastTimer)` ก่อนตั้งใหม่เสมอ และส่งรายการ `registry.getAllStageIds()` เข้า `state.getSolvedCount(allIds)` ทุกครั้ง
+

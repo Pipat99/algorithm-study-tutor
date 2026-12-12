@@ -29,6 +29,10 @@
       {
         title: "4. Binary Recursion (bad_fibonacci vs good_fibonacci)",
         text: "bad_fibonacci เรียกตัวเอง 2 กิ่งซ้ำไปซ้ำมา จน Recursion Tree บานเป็น O(2^n) แต่ good_fibonacci คืนค่าคู่ (a+b, a) จึงเรียกครั้งเดียวต่อชั้น = O(n)"
+      },
+      {
+        title: "5. สรุปผลการพิสูจน์สมการเวียนเกิด (จากไฟล์ พิสูจน์.pdf)",
+        text: "ใช้ Backward Substitution & Recursion Tree พิสูจน์ได้: Binary Search = Theta(logn) | Mergesort = Theta(nlogn) | Quicksort = Best Theta(nlogn), Worst Theta(n^2)"
       }
     ],
     mistakes: [],
@@ -102,23 +106,26 @@
           }
 
           let acc = 1;
+          let lastLine = 3;
           for (let k = 1; k <= n; k++) {
             stack.pop();
             acc = k * acc;
             const retObj = {};
             retObj[k] = acc;
+            const nextL = k === n ? 7 : 5;
             steps.push({
-              prev: 5, next: k === n ? 7 : 5, ops, vars: { n: k, return: acc },
+              prev: lastLine, next: nextL, ops, vars: { n: k, return: acc },
               visuals: [{ type: "stack", mode: "stack", title: "Call Stack (กำลังคำนวณย้อนกลับ)", items: formatStack(retObj) }],
               note: `ชั้น factorial(${k}) ได้คำตอบแล้ว: ${k} x ${acc / k} = ${acc}`
             });
+            lastLine = nextL;
           }
           stack.pop();
-          steps.push({
-            prev: 5, next: 7, ops, vars: { ans: acc },
-            visuals: [{ type: "stack", mode: "stack", title: "Call Stack (ว่างแล้ว)", items: [] }],
-            note: `เสร็จสมบูรณ์! ans = ${acc} (ความลึก Stack = n+1 ชั้น)`
-          });
+          if (n > 0) {
+            steps[steps.length - 1].vars = { ans: acc };
+            steps[steps.length - 1].visuals = [{ type: "stack", mode: "stack", title: "Call Stack (ว่างแล้ว)", items: [] }];
+            steps[steps.length - 1].note = `เสร็จสมบูรณ์! ans = ${acc} (ความลึก Stack = n+1 ชั้น)`;
+          }
 
           return { steps, summaryText: `n=${n} เรียกฟังก์ชันทั้งหมด ${ops} ครั้ง (O(n))` };
         },
@@ -196,20 +203,37 @@
           }
 
           let val = 1;
+          let lastLine = 3;
           for (let idx = chain.length - 2; idx >= 0; idx--) {
             const exp = chain[idx];
             const partial = val;
             val = partial * partial;
             if (exp % 2 === 1) val *= x;
             steps.push({
-              prev: exp % 2 === 1 ? 7 : 5, next: 8, ops, vars: { n: exp, partial, result: val },
-              visuals: [{ type: "stack", mode: "stack", title: "Call Stack (คูณยกกำลังกลับ)", items: stackItems(idx + 1, val) }],
-              note: `power(2, ${exp}): ${partial}*${partial}${exp % 2 === 1 ? " * 2 (เพราะเลขคี่)" : ""} = ${val}`
+              prev: lastLine, next: 5, ops, vars: { n: exp, partial, result: partial * partial },
+              visuals: [{ type: "stack", mode: "stack", title: "Call Stack (คูณยกกำลังกลับ)", items: stackItems(idx + 1) }],
+              note: `power(2, ${exp}): partial * partial = ${partial * partial}`
             });
+            if (exp % 2 === 1) {
+              steps.push({
+                prev: 5, next: 7, ops, vars: { n: exp, partial, result: val },
+                visuals: [{ type: "stack", mode: "stack", title: "Call Stack (คูณเพิ่ม x เพราะเลขคี่)", items: stackItems(idx + 1, val) }],
+                note: `${exp} เป็นเลขคี่ -> คูณเพิ่มอีก 2 ได้ ${val}`
+              });
+              lastLine = 7;
+            } else {
+              lastLine = 5;
+            }
+            steps.push({
+              prev: lastLine, next: 8, ops, vars: { n: exp, result: val },
+              visuals: [{ type: "stack", mode: "stack", title: "Call Stack", items: stackItems(idx + 1, val) }],
+              note: `power(2, ${exp}) คืนค่า ${val}`
+            });
+            lastLine = 8;
           }
 
           steps.push({
-            prev: 8, next: 10, ops, vars: { ans: val },
+            prev: lastLine, next: 10, ops, vars: { ans: val },
             visuals: [{ type: "stack", mode: "stack", title: "Call Stack (จบ)", items: [] }],
             note: `ได้คำตอบ 2^${n} = ${val} โดยเรียกฟังก์ชันแค่ ${ops} ครั้ง!`
           });
@@ -284,23 +308,26 @@
             note: `เริ่มเรียก bad_fibonacci(${n})`
           });
 
-          function walk(node, fromLine) {
+          let lastLine = 7;
+          function walk(node) {
             ops++;
+            const nextL = node.k <= 1 ? 3 : 5;
             steps.push({
-              prev: fromLine, next: node.k <= 1 ? 3 : 5, ops, vars: { n: node.k },
+              prev: lastLine, next: nextL, ops, vars: { n: node.k },
               visuals: [{ type: "tree", title: `Recursion Tree (เรียกไปแล้ว ${ops} ครั้ง)`, root: cloneWithStates(fullTree, node.id, doneSet) }],
               note: node.k <= 1
                 ? `ถึง Base Case f(${node.k}) -> คืนค่า ${node.val}`
                 : `f(${node.k}) แตก 2 กิ่ง! ต้องหา f(${node.k - 2}) และ f(${node.k - 1})`
             });
-            if (node.left) walk(node.left, 5);
-            if (node.right) walk(node.right, 5);
+            lastLine = nextL;
+            if (node.left) walk(node.left);
+            if (node.right) walk(node.right);
             doneSet.add(node.id);
           }
 
-          walk(fullTree, 7);
+          walk(fullTree);
           steps.push({
-            prev: 5, next: 7, ops, vars: { ans: fullTree.val },
+            prev: lastLine, next: 7, ops, vars: { ans: fullTree.val },
             visuals: [{ type: "tree", title: `Recursion Tree เสร็จสิ้น (เรียกทั้งหมด ${ops} ครั้ง)`, root: cloneWithStates(fullTree, null, doneSet) }],
             note: `จบ! ได้ fib(${n}) = ${fullTree.val} แต่ต้องเรียกซ้ำไปมากถึง ${ops} ครั้ง!`
           });
@@ -359,17 +386,21 @@
             note: `เริ่มเรียก good_fibonacci(${n})`
           });
 
+          let lastLine = 8;
           for (let k = n; k >= 1; k--) {
             stack.push(k);
             ops++;
+            const nextL = k === 1 ? 3 : 5;
             steps.push({
-              prev: k === n ? 8 : 5, next: k === 1 ? 3 : 5, ops, vars: { n: k },
+              prev: lastLine, next: nextL, ops, vars: { n: k },
               visuals: [{ type: "stack", mode: "stack", title: `Call Stack (ลึก ${stack.length} ชั้น)`, items: stackItems() }],
               note: k === 1 ? "ถึง Base Case n == 1 -> คืน (1, 0)" : `เรียกแค่ตัวเดียว: good_fibonacci(${k - 1}) (ไม่แตกกิ่ง!)`
             });
+            lastLine = nextL;
           }
 
-          let a = 1, b = 0;
+          let a = 1;
+          let b = 0;
           for (let k = 2; k <= n; k++) {
             stack.pop();
             const nextA = a + b;
@@ -377,14 +408,15 @@
             a = nextA;
             b = nextB;
             steps.push({
-              prev: 5, next: 6, ops, vars: { n: k, a, b },
+              prev: lastLine, next: 6, ops, vars: { n: k, a, b },
               visuals: [{ type: "stack", mode: "stack", title: "Call Stack (คืนค่าคู่ขึ้นไป)", items: stackItems([a, b]) }],
               note: `ชั้น n=${k}: ได้ (a+b, a) = (${a}, ${b})`
             });
+            lastLine = 6;
           }
           stack.pop();
           steps.push({
-            prev: 6, next: 8, ops, vars: { ans: `(${a}, ${b})` },
+            prev: lastLine, next: 8, ops, vars: { ans: `(${a}, ${b})` },
             visuals: [{ type: "stack", mode: "stack", title: "Call Stack (จบ)", items: [] }],
             note: `เสร็จ! ได้ (${a}, ${b}) โดยเรียกฟังก์ชันเพียง ${ops} ครั้ง (เทียบกับ bad_fibonacci ที่บาน!)`
           });

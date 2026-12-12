@@ -35,6 +35,53 @@
         text: "ใช้ Backward Substitution & Recursion Tree พิสูจน์ได้: Binary Search = Theta(logn) | Mergesort = Theta(nlogn) | Quicksort = Best Theta(nlogn), Worst Theta(n^2)"
       }
     ],
+    bigOGuide: {
+      intro: "บทที่ 2 วัด Big-O จากฟังก์ชันเรียกตัวเอง (Recursion) โดยเปลี่ยนโค้ดเป็นสมการเวียนเกิด T(n) แล้วแก้หาความสูงของ Call Stack กับจำนวนโหนดทั้งหมดใน Recursion Tree",
+      howToFindSteps: [
+        "หา Base Case ให้เจอก่อน: เช่น ถ้า n == 0 หยุดทำทันที เขียนเป็น T(0) = 1 หรือ T(1) = 1",
+        "ตั้งสมการเวียนเกิด T(n): ดูว่าใน 1 ฟังก์ชันเรียกตัวเองกี่ครั้ง (กิ่ง) และขนาดข้อมูลลดลงอย่างไร (เช่น n - 1 หรือ n // 2) บวกงานนอกการเรียกซ้ำ",
+        "แก้สมการด้วย Backward Substitution หรือวาด Recursion Tree: แทนค่า T(n-1), T(n-2) หรือ T(n/2), T(n/4) ลงไปจนถึง Base Case แล้วบวกงานรวม",
+        "แยก Time กับ Space (Call Stack): ความลึกสุดของ Call Stack คือ Space Complexity ส่วนจำนวนโหนด x งานต่อโหนดคือ Time Complexity"
+      ],
+      entries: [
+        {
+          notation: "O(logn)",
+          name: "Halving Recursion (ลดขนาดทีละครึ่ง)",
+          meaning: "แต่ละชั้นลดขนาดปัญหาเหลือครึ่งเดียวและเรียกซ้ำเพียงกิ่งเดียว จึงทำลึกแค่ log2(n) ชั้น",
+          howToSpot: "โค้ดคำนวณ sub = func(..., n // 2) เพียงครั้งเดียวแล้วค่อยนำผลมาใช้ต่อ (ห้ามเรียก func(..., n // 2) สองรอบในบรรทัดเดียวกัน)",
+          howToCompute: "T(n) = T(n/2) + 1 -> แทนค่าลง k ชั้นเหลือ T(n / 2^k) + k -> จบเมื่อ n / 2^k = 1 ได้ k = log2(n) -> O(logn)",
+          exampleCode: "partial = power(x, n // 2)\nresult = partial * partial  # เรียก 1 ครั้ง -> O(logn)",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 2 power(x, n) และ Binary Search ในไฟล์พิสูจน์.pdf"
+        },
+        {
+          notation: "O(n)",
+          name: "Linear Recursion (ลดทีละ 1 เรียก 1 กิ่ง)",
+          meaning: "เรียกตัวเองลึกลงทีละ 1 ขั้นแบบสายตรง ไม่แตกกิ่งซ้ำ จึงทำงาน n+1 ครั้ง และใช้ Call Stack ลึก O(n)",
+          howToSpot: "ใน 1 รอบเรียก func(n - 1) แค่ 1 ครั้ง (หรือคืนค่าคู่ (a, b) อย่าง good_fibonacci แทนการเรียก 2 กิ่ง)",
+          howToCompute: "T(n) = T(n - 1) + 1 -> แทนค่าถอยหลัง n ครั้ง = T(0) + n -> O(n) (และ Space = O(n))",
+          exampleCode: "def factorial(n):\n    if n == 0: return 1\n    return n * factorial(n - 1)  # T(n-1) + 1",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 1 factorial(n) และ ด่าน 4 good_fibonacci(n)"
+        },
+        {
+          notation: "O(nlogn)",
+          name: "Divide & Merge Recurrence (แบ่ง 2 กิ่ง + งานชั้นละ n)",
+          meaning: "แบ่งข้อมูลครึ่งหนึ่งแล้วเรียกซ้ำทั้ง 2 ฝั่ง (เช่น Mergesort) พร้อมทำงานระดับ n ในการรวมผลแต่ละชั้น",
+          howToSpot: "สมการเวียนเกิดรูป T(n) = 2T(n/2) + n หรือกรณีเฉลี่ย/ดีสุดของ Quicksort ที่แบ่งซ้ายขวาสมดุล",
+          howToCompute: "Recursion Tree สูง log2(n) ชั้น แต่ละชั้นมีงานรวมกัน (2^k) * (n / 2^k) = n -> รวม log2(n) ชั้น = Theta(nlogn)",
+          exampleCode: "# Mergesort Recurrence:\n# T(n) = 2 * T(n // 2) + n -> Theta(nlogn)",
+          chapterExample: "ตัวอย่างในบทนี้: การพิสูจน์ Mergesort และ Quicksort (Best Case) ในไฟล์ พิสูจน์.pdf"
+        },
+        {
+          notation: "O(2^n)",
+          name: "Binary / Exponential Recursion (แตกกิ่ง 2 เท่า)",
+          meaning: "ขนาดข้อมูลโตขึ้นอีกแค่ 1 งานจะคูณ 2 เท่า ใช้กับ n แค่ 40-50 ก็ค้างแล้วเพราะคำนวณกิ่งเดิมซ้ำมหาศาล",
+          howToSpot: "ในฟังก์ชันเดียวเรียกตัวเอง 2 ครั้งแบบขนาดลดทีละค่าคงที่ เช่น f(n - 1) + f(n - 2) หรือเรียก power(x, n - 1) ซ้ำ 2 รอบ (ต่างจาก 2 * T(n // 2) + 1 ที่ได้ O(n))",
+          howToCompute: "T(n) = T(n-1) + T(n-2) + 1 -> Recursion Tree สูง n ชั้น แต่ละชั้นแตกกิ่งราว 2 เท่า -> 1 + 2 + 4 + ... + 2^n = O(2^n)",
+          exampleCode: "def bad_fib(n):\n    if n <= 1: return n\n    return bad_fib(n - 1) + bad_fib(n - 2)  # O(2^n)",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 3 bad_fibonacci(n) (จุดเน้นเทียบกับ ด่าน 4)"
+        }
+      ]
+    },
     focusPoints: [
       {
         source: "Lecture 3 — Fibonacci",

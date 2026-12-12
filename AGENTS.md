@@ -110,4 +110,8 @@
 8. **State Import `null`/Prototype Guard, Hash Edge Cases, & Friend-Sharing Privacy (`engine/state.js`, `engine/app.js`, `study-notes/`) — 2026-12-12**
    - **อาการ:** `importJSON('{"solvedStages":null}')` ผ่านเช็คเพราะ `typeof null === "object"`, `mergeBooleanMap` ไม่กัน `__proto__`/`constructor`/`prototype`, `URL.revokeObjectURL` รันทันทีหลังคลิกอาจพังบน Safari/iOS, `history.replaceState` ไม่ครอบ `try/catch` บน `file://` sandbox, ไม่มีปุ่มล้างความคืบหน้าสำหรับเครื่องที่ใช้ร่วมกัน, และไฟล์ `study-notes/STUDY_PROGRESS.md` เดิมอยู่ใน public web root ของ Vercel พร้อมคะแนนสอบส่วนตัว
    - **วิธีป้องกัน:** ใช้ `isPlainObject()`, กรอง `UNSAFE_KEYS` และ `validIds` ใน `mergeBooleanMap()`, หน่วง `URL.revokeObjectURL` 1s, ครอบ `try/catch` รอบ `replaceState` + จัดการ `hashchange` ว่าง/ผิดพลาด, เพิ่มปุ่ม Reset แบบกดยืนยัน 2 จังหวะ, และย้ายไฟล์บันทึก AI ไปไว้นอก `study-notes/` ที่รากโปรเจกต์แทน
+9. **Big-O Guide Double List Numbering & Recurrence Example Accuracy (`engine/app.js`, `chapters/unit-1..5.js`) — 2026-12-12**
+   - **อาการ:** `<ol class="bigo-steps">` แสดงเลขซ้ำ (`1. 1. ...`) เพราะข้อมูล `howToFindSteps` ใส่เลขนำหน้าไว้ด้วย, และข้อความตัวอย่าง `power(x, n // 2) * power(x, n // 2)` เคยถูกระบุไว้ใต้หัวข้อ `O(2^n)` ทั้งที่จริงเป็น `T(n) = 2T(n/2) + 1 = O(n)`
+   - **วิธีป้องกัน:** ไม่ใส่เลขนำหน้าใน `howToFindSteps` พร้อม strip `/^\s*\d+[.)]\s*/` ใน `renderBigOGuide()`, และแยกตัวอย่าง `2T(n/2)` (`O(n)`) ออกจาก `2T(n-1)` (`O(2^n)`) ให้ชัดเจนทุกครั้ง
+
 

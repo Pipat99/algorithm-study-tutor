@@ -32,6 +32,53 @@
         text: "ทำได้ 2 วิธี: (1) ตัดจุดที่เส้นเข้าเป็น 0 (in-degree = 0) ทีละจุด หรือ (2) เรียงกลับหลังลำดับ pop-off ของ DFS"
       }
     ],
+    bigOGuide: {
+      intro: "บทที่ 4 (Decrease-and-Conquer) ลดปัญหาใหญ่ให้เล็กลงทีละส่วนก่อนแก้: ถ้าลดทีละค่าคงที่ (เช่น Insertion Sort ลดทีละ 1) มักได้ O(n^2) ในกรณีแย่สุด แต่ถ้าลดทีละตัวคูณคงที่ (เช่น Binary Search ตัดทิ้งครึ่งหนึ่ง) จะได้ O(logn)",
+      howToFindSteps: [
+        "แยกรูปแบบการลดขนาด: ลดทีละ 1 (n - 1) จำนวนชั้นเป็น n | ลดทีละครึ่ง (n // 2) จำนวนชั้นเป็น log2(n)",
+        "เทียบ Time vs Space ระหว่าง Loop กับ Recursive: แม้เวลาทำงาน Big-O จะเท่ากัน แต่ Recursive กินหน่วยความจำ Call Stack เพิ่มตามความลึกที่เรียกซ้ำ",
+        "ดูเงื่อนไข while ใน Insertion Sort: Best Case ไม่เข้า while เลยทำแค่ n-1 รอบ (Omega(n)) ส่วน Worst Case ถอยหลังจนสุด (O(n^2))",
+        "นับจุด V และเส้น E ใน Topological Sort: ตัดจุดเข้าเป็นศูนย์ V จุด และลดค่าเข้าเพื่อนบ้านรวม E เส้น = O(V + E)"
+      ],
+      entries: [
+        {
+          notation: "O(logn)",
+          name: "Decrease by Constant Factor (Binary Search)",
+          meaning: "ข้อมูลต้องเรียงแล้ว ทุกการเทียบตรงกลาง mid 1 ครั้ง จะตัดข้อมูลฝั่งที่ไม่ใช่ออกทั้งครึ่งหนึ่งทันที",
+          howToSpot: "กำหนด low, high, mid = (low + high) // 2 แล้วปรับ low = mid + 1 หรือ high = mid - 1 (ช่วงค้นหาหดลงครึ่งต่อครึ่ง)",
+          howToCompute: "T(n) = T(n/2) + 1 -> พื้นที่ค้นหาจาก n -> n/2 -> n/4 -> ... -> 1 ใช้ทั้งหมดไม่เกิน log2(n) + 1 ครั้ง -> O(logn)",
+          exampleCode: "mid = (low + high) // 2\nif data[mid] < target:\n    low = mid + 1  # ตัดครึ่งซ้ายทิ้ง",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 1-2 Binary Search (Iterative & Recursive)"
+        },
+        {
+          notation: "Space: O(1) vs O(logn)",
+          name: "Loop vs Recursive Space Complexity",
+          meaning: "ความแตกต่างสำคัญที่ชอบออกสอบ: เวลาของ Binary Search เป็น O(logn) ทั้งคู่ แต่พื้นที่หน่วยความจำ (Space) ไม่เท่ากัน",
+          howToSpot: "ดูว่าโค้ดใช้ while low <= high (ตัวแปรชุดเดียวทับที่เดิม) หรือเรียก binary_search(..., low, mid-1) ซ้อนฟังก์ชัน",
+          howToCompute: "แบบ Loop มีตัวแปรแค่ low, high, mid คงที่ -> Space = O(1) | แบบ Recursive เปิด Frame บน Call Stack ลึก log2(n) ชั้น -> Space = O(logn)",
+          exampleCode: "return binary_search(data, target, mid + 1, high)\n# เปิด Frame ซ้อนลึก log2(n) ชั้น",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 1 และ ด่าน 2 (Exercise 3 ข้อ 1-2 — จุดเน้น!)"
+        },
+        {
+          notation: "Omega(n) / O(n^2)",
+          name: "Decrease by One (Insertion Sort)",
+          meaning: "หยิบตัวที่ i ไปแทรกในโซนซ้ายที่เรียงแล้ว ถ้าเรียงมาดีอยู่แล้วไม่ต้องเลื่อนเลย (Omega(n)) ถ้าเรียงกลับหัวต้องเลื่อนทุกตัว (O(n^2))",
+          howToSpot: "for i in range(1, n) ครอบ while j >= 0 and L[j] > key: เลื่อน L[j+1] = L[j]",
+          howToCompute: "Best (เรียงแล้ว): while เป็นเท็จทุกครั้ง ทำ n-1 รอบ -> Omega(n) | Worst (เรียงกลับ): เลื่อน 1+2+...+(n-1) = n(n-1)/2 ครั้ง -> O(n^2)",
+          exampleCode: "while j >= 0 and L[j] > key:\n    L[j + 1] = L[j]\n    j -= 1  # Best 0 รอบ, Worst i รอบ",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 3 insertion_sort (Exercise 3 ข้อ 3)"
+        },
+        {
+          notation: "O(V + E)",
+          name: "Topological Sort (บนกราฟ DAG)",
+          meaning: "เรียงลำดับงานตามเงื่อนไขก่อนหลังบนกราฟมีทิศทางที่ไม่มีวงจร ใช้เวลาเป็นเชิงเส้นตามขนาดกราฟ",
+          howToSpot: "ใช้ Queue (หรือ Stack ของ DFS) เก็บจุดที่ in-degree == 0 แล้วดึงออกทีละจุดพร้อมลด in-degree ของปลายทาง",
+          howToCompute: "แต่ละจุด V เข้าและออกจาก Queue 1 ครั้ง และเส้นเชื่อม E แต่ละเส้นถูกลด degree เพียง 1 ครั้ง -> O(V + E)",
+          exampleCode: "for v in adj[u]:\n    indegree[v] -= 1\n    if indegree[v] == 0: queue.append(v)",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 4 Topological Sort (กราฟ C1..C5)"
+        }
+      ]
+    },
     focusPoints: [
       {
         source: "Exercise 3 — Binary Search",

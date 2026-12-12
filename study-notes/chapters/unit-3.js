@@ -32,6 +32,62 @@
         text: "DFS ลุยลึกใช้ Stack | BFS กวาดทีละชั้นใช้ Queue | TSP มีเส้นทาง (n-1)!/2 -> O(n!) และ Knapsack 2^n แบบย่อย -> O(2^n)"
       }
     ],
+    bigOGuide: {
+      intro: "บทที่ 3 เน้นวิธีลองตรงไปตรงมา (Brute Force) และลองให้ครบทุกทางเลือก (Exhaustive Search) จุดสำคัญคือแยกสัญลักษณ์ O (แย่สุด), Omega (ดีสุด), Theta (เท่ากัน) และดูตัวแปรคู่ เช่น (m, n) หรือ (V, E)",
+      howToFindSteps: [
+        "แยกสัญลักษณ์ข้อสอบให้ขาด: O คือขอบเขตบน (Worst Case) | Omega คือขอบเขตล่าง (Best Case) | Theta คือกรณีที่ Best กับ Worst โตเท่ากัน",
+        "เช็กว่ามีตัวหยุดก่อนกำหนด (Early Exit) ไหม: เช่น Bubble Sort ที่มีตัวแปร swapped จะหยุดทันทีในรอบแรกถ้าเรียงอยู่แล้ว ทำให้ Best เป็น Omega(n)",
+        "ดูจำนวนตัวแปรอินพุต: ถ้ามีทั้ง Text ยาว n กับ Pattern ยาว m คำตอบจะเป็น O(mn) | ถ้าเป็นกราฟให้ดูทั้งจุดยอด V และเส้นเชื่อม E",
+        "นับ Search Space สำหรับ Exhaustive Search: ถ้าเป็นสับเซตเลือก/ไม่เลือกได้ 2^n แบบ ถ้าเป็นการเรียงสับเปลี่ยนได้ n! แบบ"
+      ],
+      entries: [
+        {
+          notation: "Omega(n) / O(n^2)",
+          name: "Adaptive Loop (Bubble Sort ที่มี swapped)",
+          meaning: "กรณีดีสุด (เรียงแล้ว) เดินตรวจแค่ 1 รอบก็รู้และหยุดเลย (Omega(n)) แต่กรณีแย่สุด (เรียงกลับหัว) ต้องสลับซ้อน 2 ชั้น (O(n^2))",
+          howToSpot: "ลูปซ้อน 2 ชั้นที่มีการตั้ง swapped = False ก่อนเข้าลูปใน แล้วเช็ก if not swapped: break หลังจบรอบนอก",
+          howToCompute: "Best: ทำลูปใน n - 1 ครั้งแล้ว break -> Omega(n) | Worst: ทำ (n-1) + (n-2) + ... + 1 = n(n-1)/2 ครั้ง -> O(n^2)",
+          exampleCode: "if not swapped:\n    break  # เรียงแล้วหยุดทันที -> Omega(n)",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 2 bubble_sort (จุดเน้น Posttest 4 ข้อ 4)"
+        },
+        {
+          notation: "Theta(n^2)",
+          name: "Fixed Quadratic (Selection Sort)",
+          meaning: "ต่อให้ข้อมูลเรียงมาสวยงามแล้ว ก็ยังต้องไล่เทียบหาค่าน้อยสุดจนจบทุกรอบ ไม่เร็วขึ้นใน Best Case",
+          howToSpot: "ลูปซ้อน 2 ชั้นที่ไม่มี if/break ออกจากลูปกลางทาง (เช่น Selection Sort หา min_idx จนจบ range(i+1, n) เสมอ)",
+          howToCompute: "ทั้ง Best และ Worst เปรียบเทียบ (n-1) + (n-2) + ... + 1 = n(n-1)/2 ครั้งเท่ากันเป๊ะ -> Best = Omega(n^2), Worst = O(n^2) หรือ Theta(n^2)",
+          exampleCode: "for i in range(n - 1):\n    for j in range(i + 1, n):\n        if L[j] < L[min_idx]: min_idx = j",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 1 selection_sort (Posttest 4 ข้อ 1-2)"
+        },
+        {
+          notation: "O(mn)",
+          name: "Two-Variable Matching (String Matching)",
+          meaning: "ขนาดงานขึ้นกับความยาวของทั้งข้อความหลัก (n) และคำค้นหา (m) คูณกัน",
+          howToSpot: "มีลูปนอกเลื่อนตำแหน่งวาง i in range(n - m + 1) และลูปใน while j < m เทียบทีละตัวอักษร",
+          howToCompute: "กรณีแย่สุด (เช่น Text='AAAAAAAB', Pattern='AAB') แต่ละจุดวางต้องเทียบพลาดที่ตัวสุดท้ายเสมอ: (n - m + 1) * m -> O(mn)",
+          exampleCode: "for i in range(n - m + 1):\n    while j < m and text[i + j] == pat[j]:\n        j += 1  # แย่สุด m รอบต่อ 1 i",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 3 string_match (Brute Force String Matching)"
+        },
+        {
+          notation: "O(V + E)",
+          name: "Graph Traversal (DFS & BFS)",
+          meaning: "เดินสำรวจกราฟให้ครบทุกจุดยอด V และตรวจตามเส้นเชื่อม E ทั้งหมดอย่างละไม่เกิน 1-2 ครั้ง",
+          howToSpot: "ใช้ Adjacency List เก็บเพื่อนบ้านของแต่ละโหนด โดย DFS ใช้ Stack และ BFS ใช้ Queue ร่วมกับเซต visited",
+          howToCompute: "แวะทุกจุดยอดใช้ V และไล่เช็กเพื่อนบ้านตามทุกเส้นเชื่อมใช้ E -> รวมเป็น O(V + E) (ถ้าใช้ Adjacency Matrix จะเป็น O(V^2))",
+          exampleCode: "while queue:\n    u = queue.pop(0)  # เยี่ยมทุกจุด V\n    for v in graph[u]: ...  # เช็กเส้น E",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 4 DFS (Stack) vs BFS (Queue)"
+        },
+        {
+          notation: "O(2^n) / O(n!)",
+          name: "Exhaustive Search (Knapsack & TSP)",
+          meaning: "ลองสร้างทุกคำตอบที่เป็นไปได้แล้วเลือกคำตอบที่ดีที่สุด โตเร็วแบบเลขชี้กำลังหรือแฟกทอเรียล",
+          howToSpot: "ปัญหาเลือกสับเซต (Knapsack 0/1: แต่ละชิ้นเลือก หยิบ หรือ ไม่หยิบ) หรือปัญหาจัดลำดับเส้นทางครบทุกเมือง (TSP)",
+          howToCompute: "Knapsack มี 2 ทางเลือกต่อ 1 ชิ้น รวม 2 x 2 x ... x 2 = 2^n -> O(2^n) | TSP ล็อกจุดเริ่มแล้วสลับเมืองที่เหลือได้ (n-1)!/2 -> O(n!)",
+          exampleCode: "# Knapsack: 2^n subsets -> O(2^n)\n# TSP: (n - 1)! // 2 tours -> O(n!)",
+          chapterExample: "ตัวอย่างในบทนี้: โจทย์ Exhaustive Search (TSP & Knapsack) ในสไลด์บทที่ 3"
+        }
+      ]
+    },
     focusPoints: [
       {
         source: "Posttest 4 — ข้อ 4",

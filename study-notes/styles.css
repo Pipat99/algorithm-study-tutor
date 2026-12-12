@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #0D1117;
   --surface: #161B22;
   --surface-alt: #1E2530;
@@ -184,10 +185,6 @@ button:disabled {
   background: var(--surface);
   border-right: 1px solid var(--border);
   padding: 20px 16px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -345,7 +342,6 @@ button:disabled {
 }
 
 .sidebar-tools {
-  margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid var(--border);
   display: flex;
@@ -496,6 +492,7 @@ button:disabled {
   padding: 14px 18px;
   font-weight: 700;
   font-size: 1rem;
+  line-height: 1.45;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -515,6 +512,7 @@ button:disabled {
 }
 
 .cheat-chevron {
+  flex-shrink: 0;
   transition: transform 180ms ease;
 }
 
@@ -525,7 +523,7 @@ button:disabled {
 .cheat-grid {
   padding: 16px 18px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 12px;
   border-top: 1px solid var(--border);
 }
@@ -561,6 +559,133 @@ button:disabled {
   line-height: 1.55;
   overflow-x: auto;
   white-space: pre;
+}
+
+/* Per-Chapter Big-O Guide */
+.bigo-details {
+  border-left: 4px solid var(--primary-hover);
+}
+
+.bigo-summary-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bigo-summary-tags {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--primary-tint);
+}
+
+.bigo-body {
+  padding: 16px 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bigo-intro {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--text);
+}
+
+.bigo-steps-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.bigo-steps-box h3 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  color: var(--primary-pale);
+}
+
+.bigo-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.93rem;
+  color: var(--text-muted);
+}
+
+.bigo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+.bigo-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--primary-hover);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bigo-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bigo-notation {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-pale);
+  border: 1px solid var(--primary-soft-border);
+}
+
+.bigo-name {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--text);
+}
+
+.bigo-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bigo-row dt {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--primary-tint);
+  margin-bottom: 2px;
+}
+
+.bigo-row dd {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.bigo-example {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
 /* Stepper Controls */
@@ -1404,6 +1529,9 @@ button:disabled {
     left: -330px;
     top: 0;
     width: 312px;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
     z-index: 50;
     transition: left 220ms ease;
     box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);

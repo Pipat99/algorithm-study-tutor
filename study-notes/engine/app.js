@@ -221,11 +221,96 @@
     });
   }
 
-  function renderChapterView(chapter) {
-    const sourceChips = (chapter.sourceFiles || [])
-      .map((f) => `<span class="source-chip">${esc(f)}</span>`)
+  function renderCollapsibleDetails(summaryHtml, bodyHtml, extraClass) {
+    return `
+      <details class="cheat-details${extraClass ? ` ${extraClass}` : ""}">
+        <summary class="cheat-summary">
+          ${summaryHtml}
+          <svg class="icon cheat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        ${bodyHtml}
+      </details>
+    `;
+  }
+
+  function renderBigOGuide(chapter) {
+    const guide = chapter && chapter.bigOGuide;
+    const entries =
+      guide && Array.isArray(guide.entries)
+        ? guide.entries.filter((e) => e && typeof e === "object")
+        : [];
+    if (!entries.length) return "";
+
+    const seenNotations = [];
+    for (const entry of entries) {
+      if (entry.notation && !seenNotations.includes(entry.notation)) {
+        seenNotations.push(entry.notation);
+      }
+    }
+    const notationsPreview = seenNotations.join(", ");
+
+    const stepsHtml =
+      Array.isArray(guide.howToFindSteps) && guide.howToFindSteps.length
+        ? `
+          <div class="bigo-steps-box">
+            <h3>วิธีหา Big-O ในบทนี้ทีละขั้น</h3>
+            <ol class="bigo-steps">
+              ${guide.howToFindSteps.map((step) => `<li>${esc(String(step).replace(/^\s*\d+[.)]\s*/, ""))}</li>`).join("")}
+            </ol>
+          </div>
+        `
+        : "";
+
+    const cardsHtml = entries
+      .map(
+        (entry) => `
+          <article class="bigo-card">
+            <div class="bigo-card-head">
+              <span class="bigo-notation">${esc(entry.notation || "")}</span>
+              <h3 class="bigo-name">${esc(entry.name || "")}</h3>
+            </div>
+            <dl class="bigo-dl">
+              <div class="bigo-row">
+                <dt>คืออะไร</dt>
+                <dd>${esc(entry.meaning || "")}</dd>
+              </div>
+              <div class="bigo-row">
+                <dt>ดูยังไงในโค้ด</dt>
+                <dd>${esc(entry.howToSpot || "")}</dd>
+              </div>
+              <div class="bigo-row">
+                <dt>วิธีหา / คำนวณ</dt>
+                <dd>${esc(entry.howToCompute || "")}</dd>
+              </div>
+            </dl>
+            ${entry.exampleCode ? `<div class="cheat-code">${highlightPythonBlock(entry.exampleCode)}</div>` : ""}
+            ${entry.chapterExample ? `<div class="bigo-example">${esc(entry.chapterExample)}</div>` : ""}
+          </article>
+        `
+      )
       .join("");
 
+    const summaryHtml = `
+      <span class="bigo-summary-text">
+        <span>คู่มือ Big-O บทที่ ${esc(chapter.number)}: คืออะไร ดูยังไง และวิธีหา (${esc(entries.length)} รูปแบบ)</span>
+        ${notationsPreview ? `<span class="bigo-summary-tags">${esc(notationsPreview)}</span>` : ""}
+      </span>
+    `;
+
+    const bodyHtml = `
+      <div class="bigo-body">
+        ${guide.intro ? `<p class="bigo-intro">${esc(guide.intro)}</p>` : ""}
+        ${stepsHtml}
+        <div class="bigo-grid">${cardsHtml}</div>
+      </div>
+    `;
+
+    return renderCollapsibleDetails(summaryHtml, bodyHtml, "bigo-details");
+  }
+
+  function renderCheatSheet(chapter) {
     const cheatItems = (chapter.cheatSheet || [])
       .map(
         (item) => `
@@ -238,19 +323,22 @@
       )
       .join("");
 
-    const cheatSection = cheatItems
-      ? `
-        <details class="cheat-details">
-          <summary class="cheat-summary">
-            <span>สรุปสูตรลัดและจุดออกสอบ — บทที่ ${chapter.number} (${chapter.cheatSheet.length} หัวข้อ)</span>
-            <svg class="icon cheat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
-            </svg>
-          </summary>
-          <div class="cheat-grid">${cheatItems}</div>
-        </details>
-      `
-      : "";
+    if (!cheatItems) return "";
+
+    return renderCollapsibleDetails(
+      `<span>สรุปสูตรลัดและจุดออกสอบ — บทที่ ${esc(chapter.number)} (${esc(chapter.cheatSheet.length)} หัวข้อ)</span>`,
+      `<div class="cheat-grid">${cheatItems}</div>`,
+      ""
+    );
+  }
+
+  function renderChapterView(chapter) {
+    const sourceChips = (chapter.sourceFiles || [])
+      .map((f) => `<span class="source-chip">${esc(f)}</span>`)
+      .join("");
+
+    const cheatSection = renderCheatSheet(chapter);
+    const bigOSection = renderBigOGuide(chapter);
 
     mainContent.innerHTML = `
       <section class="hero-card">
@@ -262,6 +350,7 @@
         <div class="source-chips">${sourceChips}</div>
       </section>
       ${cheatSection}
+      ${bigOSection}
       <div id="stepper-mount"></div>
     `;
 

@@ -24,6 +24,23 @@
         code: "ตัวอย่างโค้ดสั้นๆ (ไม่บังคับ)"
       }
     ],
+    bigOGuide: {
+      intro: "คำอธิบายภาพรวมวิธีมอง Big-O ของบทนี้ (ไม่บังคับ แต่แนะนำให้ใส่)",
+      howToFindSteps: [
+        "วิธีสังเกตและหาคำตอบ Big-O ทีละขั้น"
+      ],
+      entries: [
+        {
+          notation: "O(n)",
+          name: "Linear Time",
+          meaning: "ความหมายของ Big-O นี้",
+          howToSpot: "จุดสังเกตในโค้ด",
+          howToCompute: "วิธีคำนวณสรุปสูตร",
+          exampleCode: "for i in range(n):\n    ops += 1",
+          chapterExample: "ตัวอย่างในบทนี้: ด่าน 1"
+        }
+      ]
+    },
     focusPoints: [
       {
         source: "Posttest X — ข้อ Y",

@@ -110,11 +110,15 @@
     }
   }
 
+  function starIconSvg(filled) {
+    return `<svg class="icon" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5Z" /></svg>`;
+  }
+
   function mount(container, config) {
     cleanup();
     if (!container || !config || !config.chapter) return;
 
-    const { chapter, initialStageId, onSolved, onGoNextChapter } = config;
+    const { chapter, initialStageId, onStateChange, onStageChange, onGoNextChapter } = config;
     const stateApi = config.state || global.AlgoState;
     const vizApi = config.visualizers || global.AlgoVisualizers;
     const stages = chapter.stages || [];
@@ -179,14 +183,19 @@
       `;
     }
 
+    function formatStageOptionText(s) {
+      const starMark = stateApi && stateApi.isStarred(s.id) ? "[*] " : "";
+      const solvedMark = stateApi && stateApi.isSolved(s.id) ? "[ผ่าน] " : "";
+      return `${starMark}${solvedMark}${s.label}`;
+    }
+
     function renderShell() {
       const stage = model.stage;
       const stageOptionsHtml = stages
-        .map((s, idx) => {
-          const solvedMark = stateApi && stateApi.isSolved(s.id) ? "[ผ่าน] " : "";
-          return `<option value="${idx}" ${idx === stageIdx ? "selected" : ""}>${esc(solvedMark + s.label)}</option>`;
-        })
+        .map((s, idx) => `<option value="${idx}" ${idx === stageIdx ? "selected" : ""}>${esc(formatStageOptionText(s))}</option>`)
         .join("");
+
+      const isStarred = stateApi ? stateApi.isStarred(stage.id) : false;
 
       const presetsHtml = (stage.presets || [])
         .map((p, idx) => {
@@ -205,6 +214,10 @@
             <div class="stage-row">
               <label for="stage-select" class="sr-only">เลือกด่าน</label>
               <select id="stage-select" class="stage-select">${stageOptionsHtml}</select>
+              <button type="button" id="btn-star-stage" class="btn-star ${isStarred ? "is-starred" : ""}" aria-pressed="${isStarred ? "true" : "false"}">
+                ${starIconSvg(isStarred)}
+                <span id="star-btn-label">${isStarred ? "ติดดาวแล้ว" : "ติดดาว"}</span>
+              </button>
               <div class="preset-group" id="preset-group">
                 <span class="preset-label">ตัวอย่าง:</span>
                 ${presetsHtml}
@@ -354,6 +367,9 @@
       if (stateApi) {
         stateApi.setLastVisited(chapter.id, stages[stageIdx].id);
       }
+      if (typeof onStageChange === "function") {
+        onStageChange(chapter.id, stages[stageIdx].id);
+      }
       renderShell();
     }
 
@@ -372,9 +388,9 @@
         stateApi.markSolved(stage.id);
         const sel = document.getElementById("stage-select");
         if (sel && sel.options[stageIdx]) {
-          sel.options[stageIdx].textContent = `[ผ่าน] ${stage.label}`;
+          sel.options[stageIdx].textContent = formatStageOptionText(stage);
         }
-        if (typeof onSolved === "function") onSolved(stage.id);
+        if (typeof onStateChange === "function") onStateChange();
       }
 
       const fb = document.getElementById("quiz-feedback");
@@ -406,6 +422,21 @@
       const stageSel = document.getElementById("stage-select");
       if (stageSel) {
         stageSel.addEventListener("change", () => switchStage(Number(stageSel.value)));
+      }
+
+      const starBtn = document.getElementById("btn-star-stage");
+      if (starBtn && stateApi) {
+        starBtn.addEventListener("click", () => {
+          const stage = model.stage;
+          const nowStarred = stateApi.toggleStar(stage.id);
+          starBtn.classList.toggle("is-starred", nowStarred);
+          starBtn.setAttribute("aria-pressed", nowStarred ? "true" : "false");
+          starBtn.innerHTML = `${starIconSvg(nowStarred)}<span id="star-btn-label">${nowStarred ? "ติดดาวแล้ว" : "ติดดาว"}</span>`;
+          if (stageSel && stageSel.options[stageIdx]) {
+            stageSel.options[stageIdx].textContent = formatStageOptionText(stage);
+          }
+          if (typeof onStateChange === "function") onStateChange();
+        });
       }
 
       const presetGroup = document.getElementById("preset-group");
@@ -537,6 +568,9 @@
 
     if (stateApi) {
       stateApi.setLastVisited(chapter.id, stages[stageIdx].id);
+    }
+    if (typeof onStageChange === "function") {
+      onStageChange(chapter.id, stages[stageIdx].id);
     }
     renderShell();
   }

@@ -5,6 +5,7 @@
 
   let state = {
     solvedStages: {},
+    starredStages: {},
     lastVisited: { chapterId: "unit-1", stageId: null }
   };
 
@@ -16,6 +17,9 @@
       if (parsed && typeof parsed === "object") {
         if (parsed.solvedStages && typeof parsed.solvedStages === "object" && !Array.isArray(parsed.solvedStages)) {
           state.solvedStages = Object.assign({}, parsed.solvedStages);
+        }
+        if (parsed.starredStages && typeof parsed.starredStages === "object" && !Array.isArray(parsed.starredStages)) {
+          state.starredStages = Object.assign({}, parsed.starredStages);
         }
         if (parsed.lastVisited && typeof parsed.lastVisited === "object") {
           state.lastVisited = {
@@ -37,6 +41,11 @@
     }
   }
 
+  function countTrue(mapObj, validIds) {
+    if (!Array.isArray(validIds)) return Object.keys(mapObj).filter((k) => mapObj[k] === true).length;
+    return validIds.reduce((acc, id) => acc + (mapObj[id] === true ? 1 : 0), 0);
+  }
+
   function markSolved(stageId) {
     if (!stageId) return;
     state.solvedStages[stageId] = true;
@@ -47,9 +56,30 @@
     return Boolean(state.solvedStages[stageId]);
   }
 
-  function getSolvedCount(stageIds) {
-    if (!Array.isArray(stageIds)) return Object.keys(state.solvedStages).filter((k) => state.solvedStages[k]).length;
-    return stageIds.reduce((acc, id) => acc + (state.solvedStages[id] ? 1 : 0), 0);
+  function getSolvedCount(validIds) {
+    return countTrue(state.solvedStages, validIds);
+  }
+
+  function toggleStar(stageId) {
+    if (!stageId) return false;
+    const next = !state.starredStages[stageId];
+    if (next) state.starredStages[stageId] = true;
+    else delete state.starredStages[stageId];
+    safeSave();
+    return next;
+  }
+
+  function isStarred(stageId) {
+    return Boolean(state.starredStages[stageId]);
+  }
+
+  function getStarredIds(validIds) {
+    if (!Array.isArray(validIds)) return Object.keys(state.starredStages).filter((k) => state.starredStages[k] === true);
+    return validIds.filter((id) => state.starredStages[id] === true);
+  }
+
+  function getStarredCount(validIds) {
+    return countTrue(state.starredStages, validIds);
   }
 
   function setLastVisited(chapterId, stageId) {
@@ -63,9 +93,10 @@
 
   function exportJSON() {
     const payload = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       solvedStages: state.solvedStages,
+      starredStages: state.starredStages,
       lastVisited: state.lastVisited
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -80,19 +111,26 @@
     URL.revokeObjectURL(url);
   }
 
+  function mergeBooleanMap(target, incoming) {
+    let added = 0;
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return 0;
+    for (const [k, v] of Object.entries(incoming)) {
+      if (typeof k === "string" && v === true) {
+        if (!target[k]) added++;
+        target[k] = true;
+      }
+    }
+    return added;
+  }
+
   function importJSON(text) {
     try {
       const parsed = JSON.parse(text);
       if (!parsed || typeof parsed !== "object" || typeof parsed.solvedStages !== "object" || Array.isArray(parsed.solvedStages)) {
         return { ok: false, message: "รูปแบบไฟล์ JSON ไม่ถูกต้อง (ไม่พบ solvedStages)" };
       }
-      let added = 0;
-      for (const [k, v] of Object.entries(parsed.solvedStages)) {
-        if (typeof k === "string" && v === true) {
-          if (!state.solvedStages[k]) added++;
-          state.solvedStages[k] = true;
-        }
-      }
+      const addedSolved = mergeBooleanMap(state.solvedStages, parsed.solvedStages);
+      const addedStars = mergeBooleanMap(state.starredStages, parsed.starredStages);
       if (parsed.lastVisited && typeof parsed.lastVisited.chapterId === "string") {
         state.lastVisited = {
           chapterId: parsed.lastVisited.chapterId,
@@ -100,7 +138,7 @@
         };
       }
       safeSave();
-      return { ok: true, message: `นำเข้าสำเร็จ (เพิ่มความคืบหน้า ${added} ด่าน)` };
+      return { ok: true, message: `นำเข้าสำเร็จ (เพิ่มความคืบหน้า ${addedSolved} ด่าน, ติดดาว ${addedStars} ด่าน)` };
     } catch (_) {
       return { ok: false, message: "อ่านไฟล์ JSON ไม่ได้ กรุณาตรวจสอบไฟล์อีกครั้ง" };
     }
@@ -112,6 +150,10 @@
     markSolved,
     isSolved,
     getSolvedCount,
+    toggleStar,
+    isStarred,
+    getStarredIds,
+    getStarredCount,
     setLastVisited,
     getLastVisited,
     exportJSON,

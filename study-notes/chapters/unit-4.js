@@ -10,9 +10,9 @@
     shortTitle: "Unit 4: Decrease & Conquer",
     sourceFiles: [
       "บทที่ 4 Decrease-and-Conquer.pdf",
-      "Exercise 3: Decrease-and-Conquer (3/3)"
+      "Exercise 3: Decrease-and-Conquer"
     ],
-    scoreBadge: "Exercise 3: 3/3 (100%)",
+    scoreBadge: "Exercise 3 (4 ด่าน)",
     cheatSheet: [
       {
         title: "1. Decrease-and-Conquer มี 3 แบบ",
@@ -32,7 +32,16 @@
         text: "ทำได้ 2 วิธี: (1) ตัดจุดที่เส้นเข้าเป็น 0 (in-degree = 0) ทีละจุด หรือ (2) เรียงกลับหลังลำดับ pop-off ของ DFS"
       }
     ],
-    mistakes: [],
+    focusPoints: [
+      {
+        source: "Exercise 3 — Binary Search",
+        stageId: "u4-binary-rec",
+        topic: "พื้นที่ Call Stack ของ Binary Search แบบ Loop vs Recursive",
+        commonTrap: "คิดว่าทั้งคู่ใช้ Space O(1) เท่ากัน",
+        correctAnswer: "Loop: O(1) / Recursive: O(logn)",
+        tip: "เวลาทำงานเป็น O(logn) ทั้งคู่ แต่แบบ Recursive ต้องเปิด Stack Frame ซ้อนกันลึกสุด log2(n) ชั้น"
+      }
+    ],
     stages: [
       {
         id: "u4-binary-iter",

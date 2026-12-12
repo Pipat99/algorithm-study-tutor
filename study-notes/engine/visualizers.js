@@ -147,7 +147,7 @@
         return `
           <g>
             <circle class="svg-node-circle svg-node-${st}" cx="${x}" cy="${y}" r="${radius}" />
-            <text class="svg-node-label svg-label-${st}" x="${x}" y="${y + 4.5}" text-anchor="middle">${esc(node.label)}</text>
+            <text class="svg-node-label svg-label-${st}" x="${x}" y="${y}" dominant-baseline="central" text-anchor="middle">${esc(node.label)}</text>
           </g>
         `;
       })
@@ -217,7 +217,7 @@
         return `
           <g>
             <circle class="svg-node-circle svg-node-${st}" cx="${n.x}" cy="${n.y}" r="${r}" />
-            <text class="svg-node-label svg-label-${st}" x="${n.x}" y="${n.y + 4.5}" text-anchor="middle">${esc(n.label || n.id)}</text>
+            <text class="svg-node-label svg-label-${st}" x="${n.x}" y="${n.y}" dominant-baseline="central" text-anchor="middle">${esc(n.label || n.id)}</text>
             ${sub}
           </g>
         `;

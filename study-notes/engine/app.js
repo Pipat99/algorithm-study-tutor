@@ -9,16 +9,45 @@
   if (!registry || !state || !stepper) return;
 
   const chapters = registry.getChapters();
-  const last = state.getLastVisited();
-  let activeView = last.chapterId && registry.getChapter(last.chapterId) ? last.chapterId : (chapters[0] ? chapters[0].id : "mistakes");
-  let pendingStageId = last.stageId || null;
+  let activeView = chapters[0] ? chapters[0].id : "focus";
+  let pendingStageId = null;
   let toastTimer = null;
+
+  function resolveRouteFromHash() {
+    const raw = (global.location.hash || "").replace(/^#/, "").trim();
+    if (!raw) return null;
+    if (raw === "focus") return { view: "focus", stageId: null };
+    const parts = raw.split("/");
+    const ch = registry.getChapter(parts[0]);
+    if (!ch) return null;
+    const st = parts[1] && ch.stages.some((s) => s.id === parts[1]) ? parts[1] : null;
+    return { view: ch.id, stageId: st };
+  }
+
+  function syncHash(view, stageId) {
+    const target = view === "focus" ? "#focus" : stageId ? `#${view}/${stageId}` : `#${view}`;
+    if (global.location.hash !== target && global.history && typeof global.history.replaceState === "function") {
+      global.history.replaceState(null, "", target);
+    }
+  }
+
+  const hashRoute = resolveRouteFromHash();
+  if (hashRoute) {
+    activeView = hashRoute.view;
+    pendingStageId = hashRoute.stageId;
+  } else {
+    const last = state.getLastVisited();
+    if (last.chapterId && registry.getChapter(last.chapterId)) {
+      activeView = last.chapterId;
+      pendingStageId = last.stageId || null;
+    }
+  }
 
   const sidebar = document.getElementById("sidebar");
   const backdrop = document.getElementById("sidebar-backdrop");
   const menuBtn = document.getElementById("mobile-menu-btn");
   const unitNav = document.getElementById("unit-nav");
-  const mistakesNav = document.getElementById("nav-mistakes");
+  const focusNav = document.getElementById("nav-focus");
   const mainContent = document.getElementById("main-content");
   const exportBtn = document.getElementById("btn-export-json");
   const importBtn = document.getElementById("btn-import-json");
@@ -48,15 +77,19 @@
     const allIds = registry.getAllStageIds();
     const total = allIds.length;
     const solved = state.getSolvedCount(allIds);
+    const starred = state.getStarredCount(allIds);
     const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
 
     const textEl = document.getElementById("overall-progress-text");
     const fillEl = document.getElementById("overall-progress-fill");
-    const mistakeEl = document.getElementById("mistake-count");
+    const focusBadge = document.getElementById("focus-count");
 
     if (textEl) textEl.textContent = `${solved} / ${total} ด่าน (${pct}%)`;
     if (fillEl) fillEl.style.width = `${pct}%`;
-    if (mistakeEl) mistakeEl.textContent = String(registry.getAllMistakes().length);
+    if (focusBadge) {
+      focusBadge.textContent = String(starred);
+      focusBadge.className = starred > 0 ? "badge-count starred" : "badge-count";
+    }
   }
 
   function renderSidebar() {
@@ -81,29 +114,65 @@
       })
       .join("");
 
-    if (mistakesNav) {
-      mistakesNav.classList.toggle("active", activeView === "mistakes");
+    if (focusNav) {
+      focusNav.classList.toggle("active", activeView === "focus");
     }
     updateProgressUI();
   }
 
-  function renderMistakesView() {
+  function renderFocusView() {
     stepper.cleanup();
-    const mistakes = registry.getAllMistakes();
-    const cards = mistakes
+    syncHash("focus", null);
+
+    const allIds = registry.getAllStageIds();
+    const starredIds = state.getStarredIds(allIds);
+    const focusPoints = registry.getAllFocusPoints();
+
+    const starredCards = starredIds
+      .map((id) => {
+        const found = registry.findStage(id);
+        if (!found) return "";
+        const { chapter, stage } = found;
+        const solved = state.isSolved(stage.id);
+        return `
+          <article class="starred-card">
+            <div class="starred-meta">
+              <span class="pill primary">${esc(chapter.shortTitle || chapter.title)}</span>
+              ${solved ? `<span class="pill success">ผ่านแล้ว</span>` : `<span class="pill warning">ติดดาวไว้ทบทวน</span>`}
+            </div>
+            <h3>${esc(stage.label)}</h3>
+            <div class="starred-actions">
+              <button type="button" class="btn-primary jump-stage-btn" data-chapter="${esc(chapter.id)}" data-stage="${esc(stage.id)}">เปิดฝึกด่านนี้</button>
+              <button type="button" class="btn-outline unstar-btn" data-stage="${esc(stage.id)}">เอาดาวออก</button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    const starredSection = starredIds.length
+      ? `<div class="starred-grid">${starredCards}</div>`
+      : `
+        <div class="info-card" style="margin-bottom: 20px;">
+          <p class="step-note" style="margin-bottom: 4px;"><strong>ยังไม่มีด่านที่ติดดาวไว้</strong></p>
+          <p style="margin: 0; color: var(--text-muted);">กดปุ่ม <strong>ติดดาว</strong> บนแถบเลือกด่านของบทใดก็ได้ เพื่อปักหมุดไว้กลับมาทบทวนตรงนี้ได้ทันที</p>
+        </div>
+      `;
+
+    const focusCards = focusPoints
       .map(
-        (m) => `
-          <article class="mistake-card">
-            <div class="mistake-header">
-              <strong>${esc(m.source)} — ${esc(m.topic)}</strong>
-              <span class="pill primary">${esc(m.chapterTitle)}</span>
+        (fp) => `
+          <article class="focus-card">
+            <div class="focus-header">
+              <strong>${esc(fp.source)} — ${esc(fp.topic)}</strong>
+              <span class="pill primary">${esc(fp.chapterTitle)}</span>
             </div>
-            <div class="mistake-compare">
-              <span class="pill danger">ที่เคยตอบ: ${esc(m.wrong)}</span>
-              <span class="pill success">คำตอบที่ถูก: ${esc(m.right)}</span>
+            <div class="focus-compare">
+              <span class="pill warning">กับดักที่มักสับสน: ${esc(fp.commonTrap || fp.wrong)}</span>
+              <span class="pill success">คำตอบที่ถูกต้อง: ${esc(fp.correctAnswer || fp.right)}</span>
             </div>
-            <div class="mistake-tip"><strong>จุดสังเกต:</strong> ${esc(m.tip)}</div>
-            ${m.stageId ? `<button type="button" class="btn-outline jump-stage-btn" data-chapter="${esc(m.chapterId)}" data-stage="${esc(m.stageId)}">เปิดด่านนี้ฝึกทีละสเต็ป</button>` : ""}
+            <div class="focus-tip"><strong>ทริคจำไว:</strong> ${esc(fp.tip)}</div>
+            ${fp.stageId ? `<button type="button" class="btn-outline jump-stage-btn" data-chapter="${esc(fp.chapterId)}" data-stage="${esc(fp.stageId)}">เปิดด่านนี้ฝึกทีละสเต็ป</button>` : ""}
           </article>
         `
       )
@@ -112,25 +181,34 @@
     mainContent.innerHTML = `
       <section class="hero-card">
         <div class="hero-meta">
-          <span class="pill danger">Mistake Bank</span>
-          <span class="pill primary">${mistakes.length} จุดที่ต้องระวัง</span>
+          <span class="pill warning">Focus &amp; Bookmarks</span>
+          <span class="pill primary">ติดดาว ${starredIds.length} ด่าน | จุดเน้น ${focusPoints.length} เรื่อง</span>
         </div>
-        <h2>คลังจุดที่เคยพลาดจาก Posttest</h2>
-        <p style="margin:0; color: var(--text-muted);">รวมจุดที่เคยตอบผิดหรือสับสน พร้อมปุ่มกระโดดไปลองไล่โค้ดทีละสเต็ปในด่านนั้นทันที</p>
+        <h2>จุดที่เน้น และด่านที่คุณติดดาว</h2>
+        <p style="margin:0; color: var(--text-muted);">รวมด่านที่คุณปักหมุดติดดาวไว้ทวนเอง คู่กับจุดเน้นสำคัญที่มักออกข้อสอบบ่อย</p>
       </section>
-      <div id="mistakes-list">${cards || `<div class="info-card">ยังไม่มีรายการจุดผิดพลาด</div>`}</div>
+
+      <h3 class="section-heading">ด่านที่ติดดาวไว้ (${starredIds.length})</h3>
+      <div id="starred-list">${starredSection}</div>
+
+      <h3 class="section-heading">จุดเน้นสำคัญที่ออกสอบบ่อย (${focusPoints.length})</h3>
+      <div id="focus-list">${focusCards || `<div class="info-card">ยังไม่มีรายการจุดเน้น</div>`}</div>
     `;
 
-    const listEl = document.getElementById("mistakes-list");
-    if (listEl) {
-      listEl.addEventListener("click", (e) => {
-        const btn = e.target.closest(".jump-stage-btn");
-        if (!btn) return;
+    mainContent.querySelectorAll(".jump-stage-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
         activeView = btn.dataset.chapter;
         pendingStageId = btn.dataset.stage;
         renderAll();
       });
-    }
+    });
+
+    mainContent.querySelectorAll(".unstar-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.toggleStar(btn.dataset.stage);
+        renderAll();
+      });
+    });
   }
 
   function renderChapterView(chapter) {
@@ -185,7 +263,8 @@
       initialStageId: pendingStageId,
       state,
       visualizers: global.AlgoVisualizers,
-      onSolved: () => renderSidebar(),
+      onStateChange: () => renderSidebar(),
+      onStageChange: (chId, stId) => syncHash(chId, stId),
       onGoNextChapter: hasNext
         ? () => {
             activeView = chapters[currentIdx + 1].id;
@@ -200,12 +279,12 @@
 
   function renderAll() {
     renderSidebar();
-    if (activeView === "mistakes") {
-      renderMistakesView();
+    if (activeView === "focus") {
+      renderFocusView();
     } else {
       const ch = registry.getChapter(activeView);
       if (ch) renderChapterView(ch);
-      else renderMistakesView();
+      else renderFocusView();
     }
   }
 
@@ -233,14 +312,22 @@
     if (e.key === "Escape") setDrawerOpen(false);
   });
 
-  if (mistakesNav) {
-    mistakesNav.addEventListener("click", () => {
-      activeView = "mistakes";
+  if (focusNav) {
+    focusNav.addEventListener("click", () => {
+      activeView = "focus";
       pendingStageId = null;
       setDrawerOpen(false);
       renderAll();
     });
   }
+
+  global.addEventListener("hashchange", () => {
+    const r = resolveRouteFromHash();
+    if (!r) return;
+    activeView = r.view;
+    pendingStageId = r.stageId;
+    renderAll();
+  });
 
   if (exportBtn) {
     exportBtn.addEventListener("click", () => {

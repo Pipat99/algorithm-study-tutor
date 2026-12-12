@@ -24,13 +24,13 @@
         code: "ตัวอย่างโค้ดสั้นๆ (ไม่บังคับ)"
       }
     ],
-    mistakes: [
+    focusPoints: [
       {
         source: "Posttest X — ข้อ Y",
         stageId: "u6-stage-1",
-        topic: "ชื่อจุดที่เคยพลาด",
-        wrong: "คำตอบที่เคยผิด",
-        right: "คำตอบที่ถูก",
+        topic: "ชื่อหัวข้อจุดเน้น",
+        commonTrap: "กับดักที่คนมักสับสน",
+        correctAnswer: "คำตอบที่ถูกต้อง",
         tip: "ทริคจำสั้นๆ"
       }
     ],
@@ -96,4 +96,4 @@
 
 ## ขั้นตอนที่ 2: โหลดไฟล์ใน `study-notes/index.html`
 
-เพิ่ม `<script src="chapters/unit-6.js"></script>` ต่อท้ายไฟล์บทเรียนก่อน `<script src="engine/app.js"></script>` เพียง 1 บรรทัด เว็บจะสร้างเมนูบทที่ 6, นับความคืบหน้า, และดึง Mistake Bank ให้อัตโนมัติทันที
+เพิ่ม `<script src="chapters/unit-6.js"></script>` ต่อท้ายไฟล์บทเรียนก่อน `<script src="engine/app.js"></script>` เพียง 1 บรรทัด เว็บจะสร้างเมนูบทที่ 6, นับความคืบหน้า, รองรับปุ่มติดดาว, และดึงจุดเน้นเข้าหน้า "จุดที่เน้น" ให้อัตโนมัติทันที

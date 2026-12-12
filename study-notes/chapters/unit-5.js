@@ -57,7 +57,16 @@
         text: "หาตัวที่มากที่สุดในกิ่งซ้าย (Inorder Predecessor: ลงซ้าย 1 ก้าวแล้วชิดขวาสุด) เอาค่ามาแทนที่ตัวที่จะลบ แล้วค่อยลบตัวสำรองนั้นออก"
       }
     ],
-    mistakes: [],
+    focusPoints: [
+      {
+        source: "Lecture 5.2 — BST Search",
+        stageId: "u5-bst-search",
+        topic: "ประสิทธิภาพ BST สมดุล vs ต้นไม้เอียงข้างเดียว (Skewed)",
+        commonTrap: "คิดว่า BST ค้นหาได้ O(logn) เสมอ",
+        correctAnswer: "สมดุล O(logn) / เอียงข้างเดียว O(n)",
+        tip: "ลองสลับ Preset 'ต้นไม้สมดุล' กับ 'ต้นไม้เอียงข้าง' ในด่าน 1 เพื่อเทียบความสูงและจำนวนครั้งที่ค้นหา"
+      }
+    ],
     stages: [
       {
         id: "u5-bst-search",

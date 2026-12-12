@@ -12,9 +12,9 @@
       "บทที่ 1 บทนำ.pdf",
       "Lecture 2.1 Algorithm Analysis.pdf",
       "Lecture 2.2 Fundamentals of the Analysis of Algorithm Efficiency.pdf",
-      "Posttest 1: Algorithm Efficiency (13/15)"
+      "Posttest 1: Algorithm Efficiency"
     ],
-    scoreBadge: "Posttest 1: 13/15",
+    scoreBadge: "Posttest 1 (10 ด่าน)",
     cheatSheet: [
       {
         title: "1. สรุปบทที่ 1 บทนำ (แค่พอเข้าใจ)",
@@ -45,21 +45,21 @@
         text: "มี return กลางลูป (findNeg, linearSearch): Best = O(1), Worst = O(n) | ไม่มีทางออกกลางลูป (findSmallest): Best = O(n), Worst = O(n)"
       }
     ],
-    mistakes: [
+    focusPoints: [
       {
         source: "Posttest 1 — ข้อ 11",
         stageId: "u1-q11-triangle",
         topic: "ลูปซ้อนสามเหลี่ยม range(i+1)",
-        wrong: "O(n)",
-        right: "O(n^2)",
+        commonTrap: "O(n)",
+        correctAnswer: "O(n^2)",
         tip: "ลองดูตารางในด่านนี้: ลูปในวิ่ง 1+2+...+n = n(n+1)/2 ช่อง เป็นรูปสามเหลี่ยม (ครึ่งสี่เหลี่ยม) ดีกรี 2 เสมอ"
       },
       {
         source: "Posttest 1 — ข้อ 12",
         stageId: "u1-q12-nlogn",
         topic: "ลูป n ครอบลูปหารครึ่ง (j //= 2)",
-        wrong: "O(logn)",
-        right: "O(nlogn)",
+        commonTrap: "O(logn)",
+        correctAnswer: "O(nlogn)",
         tip: "เจอ j //= 2 อย่าเพิ่งรีบตอบ O(logn) ให้เช็คข้างบนก่อนว่ามี for i in range(n) ครอบอยู่ไหม ถ้ามีต้องคูณกัน"
       }
     ],
@@ -517,8 +517,8 @@
       },
       {
         id: "u1-q12-nlogn",
-        label: "ด่าน 7 — ข้อ 12 (เคยพลาด!): ลูป n ครอบหารครึ่ง",
-        posttestName: "Posttest 1 ข้อ 12 (จุดที่เคยพลาด)",
+        label: "ด่าน 7 — ข้อ 12 (จุดเน้น!): ลูป n ครอบหารครึ่ง",
+        posttestName: "Posttest 1 ข้อ 12 (จุดเน้นข้อสอบ)",
         presets: [
           { id: "small", label: "n = 4", input: 4 },
           { id: "large", label: "n = 8", input: 8 }
@@ -661,8 +661,8 @@
       },
       {
         id: "u1-q11-triangle",
-        label: "ด่าน 9 — ข้อ 11 (เคยพลาด!): ลูปสามเหลี่ยม range(i+1)",
-        posttestName: "Posttest 1 ข้อ 11 (จุดที่เคยพลาด)",
+        label: "ด่าน 9 — ข้อ 11 (จุดเน้น!): ลูปสามเหลี่ยม range(i+1)",
+        posttestName: "Posttest 1 ข้อ 11 (จุดเน้นข้อสอบ)",
         presets: [
           { id: "small", label: "n = 4", input: 4 },
           { id: "large", label: "n = 6", input: 6 }

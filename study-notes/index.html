@@ -49,17 +49,17 @@
         <div class="nav-list" id="unit-nav"></div>
       </nav>
 
-      <nav aria-label="ทบทวนจุดผิดพลาด">
+      <nav aria-label="ด่านติดดาวและจุดเน้นข้อสอบ">
         <div class="nav-section-label">ทบทวนก่อนสอบ</div>
         <div class="nav-list">
-          <button class="nav-btn" id="nav-mistakes" type="button">
+          <button class="nav-btn" id="nav-focus" type="button">
             <span class="nav-btn-left">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5Z" />
               </svg>
-              <span class="nav-btn-title">คลังจุดที่เคยผิด</span>
+              <span class="nav-btn-title">จุดที่เน้น</span>
             </span>
-            <span class="badge-count danger" id="mistake-count">0</span>
+            <span class="badge-count" id="focus-count">0</span>
           </button>
         </div>
       </nav>
@@ -82,7 +82,7 @@
           <input id="input-import-json" type="file" accept="application/json,.json" tabindex="-1" hidden />
         </div>
         <div id="tools-toast" class="toast-inline" hidden></div>
-        <p class="sidebar-note">รองรับเปิดในเครื่องและอัพขึ้นเว็บ พร้อมระบบเพิ่มบทใหม่แบบ Plugin</p>
+        <p class="sidebar-note">ข้อมูลบันทึกแยกในเครื่องของแต่ละคน แชร์ลิงก์ให้เพื่อนใช้งานได้ทันที</p>
       </div>
     </aside>
 
@@ -90,6 +90,7 @@
   </div>
 
   <!-- Core Engine -->
+  <script src="engine/utils.js"></script>
   <script src="engine/registry.js"></script>
   <script src="engine/state.js"></script>
   <script src="engine/visualizers.js"></script>

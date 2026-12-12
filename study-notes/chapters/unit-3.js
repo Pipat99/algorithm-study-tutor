@@ -10,9 +10,9 @@
     shortTitle: "Unit 3: Brute Force & Sort",
     sourceFiles: [
       "บทที่ 3 Brute Force and Exhaustive Search.pdf",
-      "Posttest 4: Exhaustive Search (18/20)"
+      "Posttest 4: Exhaustive Search"
     ],
-    scoreBadge: "Posttest 4: 18/20",
+    scoreBadge: "Posttest 4 (4 ด่าน)",
     cheatSheet: [
       {
         title: "1. Selection Sort -> Omega(n^2) และ O(n^2) เสมอ!",
@@ -20,7 +20,7 @@
       },
       {
         title: "2. Bubble Sort แบบมี swapped -> Best Omega(n), Worst O(n^2)",
-        text: "จุดที่เคยพลาดใน Posttest 4 ข้อ 4: ถ้าข้อมูลเรียงมาแล้ว (Best Case) รอบแรกไม่สลับเลย (swapped = False) จะ break หยุดทันทีใน n-1 ครั้ง = Omega(n) ส่วน Worst Case เรียงกลับหัว = O(n^2)",
+        text: "จุดเน้นสำคัญใน Posttest 4 ข้อ 4: ถ้าข้อมูลเรียงมาแล้ว (Best Case) รอบแรกไม่สลับเลย (swapped = False) จะ break หยุดทันทีใน n-1 ครั้ง = Omega(n) ส่วน Worst Case เรียงกลับหัว = O(n^2)",
         code: "if not swapped: break  # Best = Omega(n)"
       },
       {
@@ -32,14 +32,14 @@
         text: "DFS ลุยลึกใช้ Stack | BFS กวาดทีละชั้นใช้ Queue | TSP มีเส้นทาง (n-1)!/2 -> O(n!) และ Knapsack 2^n แบบย่อย -> O(2^n)"
       }
     ],
-    mistakes: [
+    focusPoints: [
       {
         source: "Posttest 4 — ข้อ 4",
         stageId: "u3-bubble-sort",
         topic: "Bubble Sort แบบมีตัวแปร swapped (Best vs Worst Case)",
-        wrong: "Best: Omega(n^2), Worst: O(n)",
-        right: "Best: Omega(n), Worst: O(n^2)",
-        tip: "จำสลับกัน! กดสลับ Preset 'Best [0, 1, 2, 3, 4]' กับ 'Worst [4, 3, 2, 1, 0]' ในด่าน Bubble Sort แล้วดูจำนวน Ops เทียบกันจะจำแม่นทันที"
+        commonTrap: "สลับเป็น Best: Omega(n^2), Worst: O(n)",
+        correctAnswer: "Best: Omega(n), Worst: O(n^2)",
+        tip: "ลองสลับ Preset 'Best [0, 1, 2, 3, 4]' กับ 'Worst [4, 3, 2, 1, 0]' ในด่าน Bubble Sort แล้วดูจำนวน Ops เทียบกันจะจำแม่นทันที"
       }
     ],
     stages: [
@@ -154,7 +154,7 @@
       },
       {
         id: "u3-bubble-sort",
-        label: "ด่าน 2 — bubble_sort(L) มี swapped (Posttest 4 ข้อ 3-4 เคยพลาด!)",
+        label: "ด่าน 2 — bubble_sort(L) มี swapped (Posttest 4 ข้อ 3-4 จุดเน้น!)",
         posttestName: "Posttest 4 ข้อ 3-4: Bubble Sort (Early Exit)",
         presets: [
           { id: "posttest", label: "Posttest [5, 1, 4, 2, 8]", input: [5, 1, 4, 2, 8] },

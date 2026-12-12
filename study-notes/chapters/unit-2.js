@@ -35,7 +35,16 @@
         text: "ใช้ Backward Substitution & Recursion Tree พิสูจน์ได้: Binary Search = Theta(logn) | Mergesort = Theta(nlogn) | Quicksort = Best Theta(nlogn), Worst Theta(n^2)"
       }
     ],
-    mistakes: [],
+    focusPoints: [
+      {
+        source: "Lecture 3 — Fibonacci",
+        stageId: "u2-bad-fib",
+        topic: "Binary Recursion (bad_fibonacci) vs Linear (good_fibonacci)",
+        commonTrap: "O(n^2) หรือ O(n)",
+        correctAnswer: "bad: O(2^n) / good: O(n)",
+        tip: "เปิดดู Recursion Tree ในด่าน 3 จะเห็นการแตกกิ่ง 2 เท่าซ้ำไปเรื่อยๆ จนเป็น O(2^n) ต่างจากด่าน 4 ที่คืนค่าคู่ทำให้เหลือ O(n)"
+      }
+    ],
     stages: [
       {
         id: "u2-factorial",

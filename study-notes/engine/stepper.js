@@ -114,6 +114,10 @@
     return `<svg class="icon" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5Z" /></svg>`;
   }
 
+  function renderStarButtonHtml(starred) {
+    return `${starIconSvg(starred)}<span id="star-btn-label">${starred ? "ติดดาวแล้ว" : "ติดดาว"}</span>`;
+  }
+
   function mount(container, config) {
     cleanup();
     if (!container || !config || !config.chapter) return;
@@ -183,6 +187,12 @@
       `;
     }
 
+    function notifyStageEntered() {
+      const stageId = stages[stageIdx].id;
+      if (stateApi) stateApi.setLastVisited(chapter.id, stageId);
+      if (typeof onStageChange === "function") onStageChange(chapter.id, stageId);
+    }
+
     function formatStageOptionText(s) {
       const starMark = stateApi && stateApi.isStarred(s.id) ? "[*] " : "";
       const solvedMark = stateApi && stateApi.isSolved(s.id) ? "[ผ่าน] " : "";
@@ -215,8 +225,7 @@
               <label for="stage-select" class="sr-only">เลือกด่าน</label>
               <select id="stage-select" class="stage-select">${stageOptionsHtml}</select>
               <button type="button" id="btn-star-stage" class="btn-star ${isStarred ? "is-starred" : ""}" aria-pressed="${isStarred ? "true" : "false"}">
-                ${starIconSvg(isStarred)}
-                <span id="star-btn-label">${isStarred ? "ติดดาวแล้ว" : "ติดดาว"}</span>
+                ${renderStarButtonHtml(isStarred)}
               </button>
               <div class="preset-group" id="preset-group">
                 <span class="preset-label">ตัวอย่าง:</span>
@@ -364,12 +373,7 @@
         : null;
       stepIdx = 0;
       model = buildModel();
-      if (stateApi) {
-        stateApi.setLastVisited(chapter.id, stages[stageIdx].id);
-      }
-      if (typeof onStageChange === "function") {
-        onStageChange(chapter.id, stages[stageIdx].id);
-      }
+      notifyStageEntered();
       renderShell();
     }
 
@@ -431,7 +435,7 @@
           const nowStarred = stateApi.toggleStar(stage.id);
           starBtn.classList.toggle("is-starred", nowStarred);
           starBtn.setAttribute("aria-pressed", nowStarred ? "true" : "false");
-          starBtn.innerHTML = `${starIconSvg(nowStarred)}<span id="star-btn-label">${nowStarred ? "ติดดาวแล้ว" : "ติดดาว"}</span>`;
+          starBtn.innerHTML = renderStarButtonHtml(nowStarred);
           if (stageSel && stageSel.options[stageIdx]) {
             stageSel.options[stageIdx].textContent = formatStageOptionText(stage);
           }
@@ -447,6 +451,7 @@
           stopTimerAndSync();
           presetIdx = Number(btn.dataset.preset);
           customActive = false;
+          chosenAnswer = null;
           currentInput = JSON.parse(JSON.stringify(model.stage.presets[presetIdx].input));
           stepIdx = 0;
           model = buildModel();
@@ -482,6 +487,7 @@
           if (errEl) errEl.hidden = true;
           stopTimerAndSync();
           customActive = true;
+          chosenAnswer = null;
           currentInput = JSON.parse(JSON.stringify(parsed.value));
           stepIdx = 0;
           model = buildModel();
@@ -566,12 +572,7 @@
       document.addEventListener("keydown", activeKeyHandler);
     }
 
-    if (stateApi) {
-      stateApi.setLastVisited(chapter.id, stages[stageIdx].id);
-    }
-    if (typeof onStageChange === "function") {
-      onStageChange(chapter.id, stages[stageIdx].id);
-    }
+    notifyStageEntered();
     renderShell();
   }
 

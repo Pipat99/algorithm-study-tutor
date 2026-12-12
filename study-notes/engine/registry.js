@@ -49,7 +49,7 @@
   function getAllFocusPoints() {
     const list = [];
     for (const ch of chapters) {
-      const points = Array.isArray(ch.focusPoints) ? ch.focusPoints : (Array.isArray(ch.mistakes) ? ch.mistakes : []);
+      const points = Array.isArray(ch.focusPoints) ? ch.focusPoints : [];
       for (const fp of points) {
         list.push(Object.assign({ chapterId: ch.id, chapterTitle: ch.shortTitle || ch.title }, fp));
       }

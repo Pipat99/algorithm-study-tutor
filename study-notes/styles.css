@@ -359,6 +359,17 @@ button:disabled {
   gap: 8px;
 }
 
+.btn-reset-all {
+  width: 100%;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.btn-reset-all:hover:not(:disabled) {
+  border-color: var(--error);
+  color: var(--error);
+}
+
 .toast-inline {
   font-size: 0.84rem;
   padding: 8px 10px;

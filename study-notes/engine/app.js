@@ -17,7 +17,10 @@
     const raw = (global.location.hash || "").replace(/^#/, "").trim();
     if (!raw) return null;
     if (raw === "focus") return { view: "focus", stageId: null };
-    const parts = raw.split("/");
+    const parts = raw.split("/").filter(Boolean).map((p) => {
+      try { return decodeURIComponent(p); } catch (_) { return p; }
+    });
+    if (!parts.length) return null;
     const ch = registry.getChapter(parts[0]);
     if (!ch) return null;
     const st = parts[1] && ch.stages.some((s) => s.id === parts[1]) ? parts[1] : null;
@@ -27,7 +30,11 @@
   function syncHash(view, stageId) {
     const target = view === "focus" ? "#focus" : stageId ? `#${view}/${stageId}` : `#${view}`;
     if (global.location.hash !== target && global.history && typeof global.history.replaceState === "function") {
-      global.history.replaceState(null, "", target);
+      try {
+        global.history.replaceState(null, "", target);
+      } catch (_) {
+        // Ignore history restrictions on sandboxed file:// origins
+      }
     }
   }
 
@@ -51,8 +58,11 @@
   const mainContent = document.getElementById("main-content");
   const exportBtn = document.getElementById("btn-export-json");
   const importBtn = document.getElementById("btn-import-json");
+  const resetBtn = document.getElementById("btn-reset-progress");
   const importInput = document.getElementById("input-import-json");
   const toastEl = document.getElementById("tools-toast");
+  let resetPending = false;
+  let resetConfirmTimer = null;
 
   function showToast(msg, isOk) {
     if (!toastEl) return;
@@ -168,8 +178,8 @@
               <span class="pill primary">${esc(fp.chapterTitle)}</span>
             </div>
             <div class="focus-compare">
-              <span class="pill warning">กับดักที่มักสับสน: ${esc(fp.commonTrap || fp.wrong)}</span>
-              <span class="pill success">คำตอบที่ถูกต้อง: ${esc(fp.correctAnswer || fp.right)}</span>
+              <span class="pill warning">กับดักที่มักสับสน: ${esc(fp.commonTrap || "")}</span>
+              <span class="pill success">คำตอบที่ถูกต้อง: ${esc(fp.correctAnswer || "")}</span>
             </div>
             <div class="focus-tip"><strong>ทริคจำไว:</strong> ${esc(fp.tip)}</div>
             ${fp.stageId ? `<button type="button" class="btn-outline jump-stage-btn" data-chapter="${esc(fp.chapterId)}" data-stage="${esc(fp.stageId)}">เปิดด่านนี้ฝึกทีละสเต็ป</button>` : ""}
@@ -322,10 +332,15 @@
   }
 
   global.addEventListener("hashchange", () => {
+    setDrawerOpen(false);
     const r = resolveRouteFromHash();
-    if (!r) return;
-    activeView = r.view;
-    pendingStageId = r.stageId;
+    if (r) {
+      activeView = r.view;
+      pendingStageId = r.stageId;
+    } else if (chapters[0]) {
+      activeView = chapters[0].id;
+      pendingStageId = null;
+    }
     renderAll();
   });
 
@@ -343,12 +358,32 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const res = state.importJSON(String(reader.result || ""));
+        const res = state.importJSON(String(reader.result || ""), registry.getAllStageIds());
         showToast(res.message, res.ok);
         importInput.value = "";
         if (res.ok) renderAll();
       };
       reader.readAsText(file);
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      if (!resetPending) {
+        resetPending = true;
+        resetBtn.textContent = "กดอีกครั้งเพื่อยืนยันล้างค่า";
+        resetConfirmTimer = setTimeout(() => {
+          resetPending = false;
+          resetBtn.textContent = "ล้างความคืบหน้าทั้งหมด";
+        }, 3500);
+        return;
+      }
+      if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+      resetPending = false;
+      resetBtn.textContent = "ล้างความคืบหน้าทั้งหมด";
+      state.resetProgress();
+      showToast("ล้างความคืบหน้าและดาวที่ติดไว้เรียบร้อยแล้ว", true);
+      renderAll();
     });
   }
 

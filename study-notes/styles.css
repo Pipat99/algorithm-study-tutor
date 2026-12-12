@@ -523,7 +523,7 @@ button:disabled {
 .cheat-grid {
   padding: 16px 18px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
   border-top: 1px solid var(--border);
 }
@@ -557,8 +557,8 @@ button:disabled {
   font-family: var(--font-mono);
   font-size: 0.9rem;
   line-height: 1.55;
-  overflow-x: auto;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Per-Chapter Big-O Guide */
@@ -619,7 +619,7 @@ button:disabled {
 
 .bigo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 

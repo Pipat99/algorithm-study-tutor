@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const { esc } = global.AlgoUtils;
+  const { esc, highlightPython } = global.AlgoUtils;
   let activeTimer = null;
   let activeKeyHandler = null;
 
@@ -298,7 +298,7 @@
               <div class="code-line ${isNext ? "is-next" : ""}">
                 <span class="line-num">${lineNum}</span>
                 <span class="line-arrow">${arrow}</span>
-                <span class="line-text">${esc(line)}</span>
+                <span class="line-text">${highlightPython(line)}</span>
               </div>
             `;
           })

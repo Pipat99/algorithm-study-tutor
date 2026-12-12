@@ -110,10 +110,10 @@
     }
 
     const depth = measureDepth(viz.root);
-    const xStep = depth >= 4 ? 46 : 56;
-    const yStep = 56;
-    const padX = 28;
-    const padY = 26;
+    const xStep = depth >= 4 ? 52 : 62;
+    const yStep = 62;
+    const padX = 32;
+    const padY = 30;
 
     function layout(node, level) {
       if (!node) return null;
@@ -133,9 +133,9 @@
 
     layout(viz.root, 0);
 
-    const width = Math.max(240, padX * 2 + Math.max(0, xCursor - 1) * xStep);
-    const height = Math.max(120, padY * 2 + Math.max(0, depth - 1) * yStep);
-    const radius = depth >= 4 ? 17 : 19;
+    const width = Math.max(260, padX * 2 + Math.max(0, xCursor - 1) * xStep);
+    const height = Math.max(130, padY * 2 + Math.max(0, depth - 1) * yStep);
+    const radius = depth >= 4 ? 19 : 21;
 
     const edgesSvg = edges
       .map((e) => `<line class="${e.active ? "svg-edge-active" : "svg-edge"}" x1="${e.from.x}" y1="${e.from.y}" x2="${e.to.x}" y2="${e.to.y}" />`)
@@ -147,7 +147,7 @@
         return `
           <g>
             <circle class="svg-node-circle svg-node-${st}" cx="${x}" cy="${y}" r="${radius}" />
-            <text class="svg-node-label svg-label-${st}" x="${x}" y="${y + 4}" text-anchor="middle">${esc(node.label)}</text>
+            <text class="svg-node-label svg-label-${st}" x="${x}" y="${y + 4.5}" text-anchor="middle">${esc(node.label)}</text>
           </g>
         `;
       })
@@ -173,11 +173,11 @@
     const nodes = Array.isArray(viz.nodes) ? viz.nodes : [];
     const edges = Array.isArray(viz.edges) ? viz.edges : [];
     const directed = Boolean(viz.directed);
-    const width = viz.width || 340;
-    const height = viz.height || 195;
+    const width = viz.width || 360;
+    const height = viz.height || 210;
     const nodeMap = new Map(nodes.map((n) => [n.id, n]));
     const markerId = `algo-graph-arrow-${++graphSeq}`;
-    const r = 17;
+    const r = 19;
 
     const defs = directed
       ? `<defs>
@@ -212,12 +212,12 @@
       .map((n) => {
         const st = esc(n.state || "default");
         const sub = n.badge !== undefined
-          ? `<text class="svg-sub-label" x="${n.x}" y="${n.y + 30}" text-anchor="middle">${esc(n.badge)}</text>`
+          ? `<text class="svg-sub-label" x="${n.x}" y="${n.y + 34}" text-anchor="middle">${esc(n.badge)}</text>`
           : "";
         return `
           <g>
             <circle class="svg-node-circle svg-node-${st}" cx="${n.x}" cy="${n.y}" r="${r}" />
-            <text class="svg-node-label svg-label-${st}" x="${n.x}" y="${n.y + 4}" text-anchor="middle">${esc(n.label || n.id)}</text>
+            <text class="svg-node-label svg-label-${st}" x="${n.x}" y="${n.y + 4.5}" text-anchor="middle">${esc(n.label || n.id)}</text>
             ${sub}
           </g>
         `;

@@ -6,22 +6,36 @@
 
 ## 1. กฎด้านธีม สี และตัวอักษร (Visual & Typography — HARD RULES)
 
-1. **ธีมสว่างเท่านั้น (Light Theme ONLY)**:
-   - ห้ามมี Dark Mode, ห้ามมี CSS `[data-theme="dark"]` หรือ `@media (prefers-color-scheme: dark)` และห้ามสร้างปุ่มสลับ Dark/Light Mode เด็ดขาด
-   - ใช้ชุดสี **ครีมอ่อน (Soft Cream)** ต่อไปนี้เท่านั้น:
-     - พื้นหลังหลัก (`--bg`): `#FAF6EE`
-     - พื้นผิวการ์ด (`--surface`): `#FFFDF8`
-     - พื้นผิวรอง / แถบเครื่องมือ (`--surface-alt`): `#F3ECE0`
-     - พื้นผิวโค้ด (`--code-bg`): `#F7F2E8` (ตัวอักษรโค้ด `#1F1D1A` — โทนกระดาษครีมอ่อนอ่านสบายตา)
-     - เส้นขอบ (`--border`): `#E4DAC7`
-     - ตัวอักษรหลัก (`--text`): `#1F1D1A` (Contrast > 14:1)
-     - ตัวอักษรรอง (`--text-muted`): `#595247` (Contrast > 6.5:1)
-     - สีเน้นหลัก (`--primary`): `#1D4ED8` (ตัวอักษรบนปุ่มหลัก `#FFFFFF`, Contrast > 6.7:1)
-     - สีสถานะ: Success `#15803D` (พื้น `#E9F7EE`), Error `#B91C1C` (พื้น `#FDECEC`), Warning `#B45309` (พื้น `#FEF4DC`), ไฮไลต์บรรทัดถัดไป `#F4E9D2`
-2. **ฟอนต์หลักต้องเป็น Arial (`Arial`)**:
+1. **ธีมมืดโทนแชทเท่านั้น (Chat-Style Dark Theme ONLY)**:
+   - ห้ามมี Light Mode, ห้ามมี CSS `[data-theme="light"]` หรือ `@media (prefers-color-scheme: light)` และห้ามสร้างปุ่มสลับ Dark/Light Mode เด็ดขาด
+   - ใช้ชุดสี **Dark Mode โทนแชท** ต่อไปนี้เท่านั้น (Contrast >= 4.5:1 ตามมาตรฐาน WCAG AA/AAA):
+     - พื้นหลังหลัก (`--bg`): `#0D1117`
+     - พื้นผิวการ์ด (`--surface`): `#161B22`
+     - พื้นผิวรอง / แถบเครื่องมือ (`--surface-alt`): `#1E2530`
+     - พื้นผิวโค้ด (`--code-bg`): `#13161E` (ไฮไลต์บรรทัดถัดไป `--code-next-bg`: `#212D40`)
+     - เส้นขอบ: `--border` `#2A3241`, `--border-strong` `#3B4659`
+     - ตัวอักษรหลัก (`--text`): `#E6EDF3` (Contrast > 15:1)
+     - ตัวอักษรรอง (`--text-muted`): `#9CA6B8` (Contrast > 7.2:1)
+     - สีเน้นหลัก (`--primary`): `#2563EB` (`--primary-hover` `#3B82F6`, `--primary-soft` `#172554`, ตัวอักษรบนปุ่มหลัก `#FFFFFF`)
+     - สีสถานะ (Dark Mode High Contrast):
+       - Success: `--success` `#4ADE80`, `--success-soft` `#102A1E`, `--success-border` `#1F5E3B`
+       - Error: `--error` `#F87171`, `--error-soft` `#33161A`, `--error-border` `#7F2329`
+       - Warning: `--warning` `#FBBF24`, `--warning-soft` `#33250E`, `--warning-border` `#785214`
+2. **เล่นสีโค้ด Python แบบ VS Code Dark+ (HARD RULE)**:
+   - โค้ด Python ใน Stepper และกล่องตัวอย่างใน Cheat Sheet ต้องใช้ Tokenizer แบบ Single-Pass ที่ escape HTML ทุก Token (`AlgoUtils.highlightPython`) เพื่อความปลอดภัยจาก XSS
+   - ใช้สีมาตรฐาน VS Code Dark+ ดังนี้:
+     - Control Keywords (`for`, `while`, `if`, `elif`, `else`, `return`, `break`, `in`): `#C586C0` (`.tok-ctrl`)
+     - Declaration / Logical Keywords (`def`, `class`, `and`, `or`, `not`, `is`, `None`, `True`, `False`): `#569CD6` (`.tok-kw`)
+     - Function Names & Builtins (`len`, `range`, `print`, `reversed`, ชื่อฟังก์ชันหลัง `def` หรือก่อน `(`): `#DCDCAA` (`.tok-fn`)
+     - Class Names (`Node` หลัง `class`): `#4EC9B0` (`.tok-cls`)
+     - Strings (`"..."`, `'...'`): `#CE9178` (`.tok-str`)
+     - Numbers (`\b\d+\b`): `#B5CEA8` (`.tok-num`)
+     - Comments (`# ...`): `#6A9955` italic (`.tok-cmt`)
+     - ข้อความโค้ดปกติ: `#D4D4D4`
+3. **ฟอนต์หลัก Arial และขนาดตัวอักษรใหญ่ขึ้นอ่านง่าย**:
    - ข้อความทั่วไป: `font-family: Arial, "Helvetica Neue", Helvetica, "Noto Sans Thai", sans-serif;`
    - โค้ดและตัวเลขเชิงตาราง: `font-family: Consolas, "Courier New", monospace;`
-   - ขนาดตัวอักษรพื้นฐาน `15px–16px`, ขนาดข้อความเล็กสุด `12px`, `line-height: 1.6`
+   - ขนาดตัวอักษรพื้นฐาน **`17px`** (`line-height: 1.65`), โค้ด **`15.5px–16px`** (`0.95rem`, `line-height: 1.65`), คำอธิบายสเต็ป `1.05rem`, ข้อความ/ป้ายเล็กสุด **`13px+`**, ตัวอักษรใน SVG `12.5px–13px` (พร้อมขยายรัศมีวงกลม SVG ให้พอดีไม่ล้นขอบ)
 
 ---
 
@@ -60,7 +74,7 @@
 ## 4. ขั้นตอนบังคับหลังทำโค้ดทุกครั้ง (Mandatory Quality Gate)
 
 ทุกครั้งที่มีการสร้างหรือแก้ไขโค้ดเว็บ ต้องทำตามลำดับนี้ให้ครบก่อน Commit / Push / Deploy:
-1. ตรวจสคริปต์อัตโนมัติ (UTF-8, ไม่มี ES `import/export`, ไม่มี Dark Mode/Emoji UI, `<script>` ครบ) และทดสอบบนเบราว์เซอร์จริงทั้ง Desktop และ Mobile
+1. ตรวจสคริปต์อัตโนมัติ (UTF-8, ไม่มี ES `import/export`, ไม่มี Light Mode/Emoji UI, `<script>` ครบ, มี `highlightPython`) และทดสอบบนเบราว์เซอร์จริงทั้ง Desktop และ Mobile
 2. รัน **`/improve-codebase-architecture`** (ตรวจสอบความลึกของ Module, Seam, Locality, การลดโค้ดซ้ำ)
 3. รัน **`/code-review`** แบบ Parallel 2 แกน (**Standards** เทียบ `AGENTS.md` + Fowler code smells และ **Spec** เทียบความครบถ้วน/ถูกต้องของโจทย์ Posttest & Exercise)
 4. แก้ไขทุกบัคและ Critical Issues ทันที แล้วบันทึกเหตุการณ์ลงในหัวข้อ **Bug & Critical Prevention Log** ด้านล่าง

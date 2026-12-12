@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const { esc } = global.AlgoUtils;
+  const { esc, highlightPythonBlock } = global.AlgoUtils;
   const registry = global.AlgoRegistry;
   const state = global.AlgoState;
   const stepper = global.AlgoStepper;
@@ -144,7 +144,7 @@
           <article class="cheat-item">
             <h3>${esc(item.title)}</h3>
             <p>${esc(item.text)}</p>
-            ${item.code ? `<div class="cheat-code">${esc(item.code)}</div>` : ""}
+            ${item.code ? `<div class="cheat-code">${highlightPythonBlock(item.code)}</div>` : ""}
           </article>
         `
       )

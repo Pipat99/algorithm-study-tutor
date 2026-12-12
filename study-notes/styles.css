@@ -533,6 +533,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 14px 16px;
+  min-width: 0;
 }
 
 .cheat-item h3 {
@@ -681,7 +682,6 @@ button:disabled {
 }
 
 .bigo-example {
-  margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--border);
   font-size: 0.85rem;

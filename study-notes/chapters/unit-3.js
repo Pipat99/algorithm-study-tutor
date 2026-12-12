@@ -65,7 +65,7 @@
           meaning: "ขนาดงานขึ้นกับความยาวของทั้งข้อความหลัก (n) และคำค้นหา (m) คูณกัน",
           howToSpot: "มีลูปนอกเลื่อนตำแหน่งวาง i in range(n - m + 1) และลูปใน while j < m เทียบทีละตัวอักษร",
           howToCompute: "กรณีแย่สุด (เช่น Text='AAAAAAAB', Pattern='AAB') แต่ละจุดวางต้องเทียบพลาดที่ตัวสุดท้ายเสมอ: (n - m + 1) * m -> O(mn)",
-          exampleCode: "for i in range(n - m + 1):\n    while j < m and text[i + j] == pat[j]:\n        j += 1  # แย่สุด m รอบต่อ 1 i",
+          exampleCode: "for i in range(n - m + 1):\n    j = 0\n    while j < m and text[i + j] == pat[j]:\n        j += 1  # แย่สุด m รอบต่อ 1 i",
           chapterExample: "ตัวอย่างในบทนี้: ด่าน 3 string_match (Brute Force String Matching)"
         },
         {

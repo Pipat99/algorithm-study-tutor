@@ -264,32 +264,35 @@
         : "";
 
     const cardsHtml = entries
-      .map(
-        (entry) => `
+      .map((entry) => {
+        const rowsHtml = [
+          ["คืออะไร", entry.meaning],
+          ["ดูยังไงในโค้ด", entry.howToSpot],
+          ["วิธีหา / คำนวณ", entry.howToCompute]
+        ]
+          .filter((pair) => pair[1])
+          .map(
+            ([label, val]) => `
+              <div class="bigo-row">
+                <dt>${label}</dt>
+                <dd>${esc(val)}</dd>
+              </div>
+            `
+          )
+          .join("");
+
+        return `
           <article class="bigo-card">
             <div class="bigo-card-head">
               <span class="bigo-notation">${esc(entry.notation || "")}</span>
               <h3 class="bigo-name">${esc(entry.name || "")}</h3>
             </div>
-            <dl class="bigo-dl">
-              <div class="bigo-row">
-                <dt>คืออะไร</dt>
-                <dd>${esc(entry.meaning || "")}</dd>
-              </div>
-              <div class="bigo-row">
-                <dt>ดูยังไงในโค้ด</dt>
-                <dd>${esc(entry.howToSpot || "")}</dd>
-              </div>
-              <div class="bigo-row">
-                <dt>วิธีหา / คำนวณ</dt>
-                <dd>${esc(entry.howToCompute || "")}</dd>
-              </div>
-            </dl>
+            ${rowsHtml ? `<dl class="bigo-dl">${rowsHtml}</dl>` : ""}
             ${entry.exampleCode ? `<div class="cheat-code">${highlightPythonBlock(entry.exampleCode)}</div>` : ""}
             ${entry.chapterExample ? `<div class="bigo-example">${esc(entry.chapterExample)}</div>` : ""}
           </article>
-        `
-      )
+        `;
+      })
       .join("");
 
     const summaryHtml = `

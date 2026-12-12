@@ -113,5 +113,9 @@
 9. **Big-O Guide Double List Numbering & Recurrence Example Accuracy (`engine/app.js`, `chapters/unit-1..5.js`) — 2026-12-12**
    - **อาการ:** `<ol class="bigo-steps">` แสดงเลขซ้ำ (`1. 1. ...`) เพราะข้อมูล `howToFindSteps` ใส่เลขนำหน้าไว้ด้วย, และข้อความตัวอย่าง `power(x, n // 2) * power(x, n // 2)` เคยถูกระบุไว้ใต้หัวข้อ `O(2^n)` ทั้งที่จริงเป็น `T(n) = 2T(n/2) + 1 = O(n)`
    - **วิธีป้องกัน:** ไม่ใส่เลขนำหน้าใน `howToFindSteps` พร้อม strip `/^\s*\d+[.)]\s*/` ใน `renderBigOGuide()`, และแยกตัวอย่าง `2T(n/2)` (`O(n)`) ออกจาก `2T(n-1)` (`O(2^n)`) ให้ชัดเจนทุกครั้ง
+10. **Trace `vars` State Drift (`chapters/unit-2.js`, `chapters/unit-3.js`) — 2026-12-12**
+   - **อาการ:** ใน `good_fibonacci` (`unit-2.js`) มีการอัปเดต `a, b` ก่อนบันทึกสเต็ป `return (a+b, a)` ทำให้แสดงค่าหลังคืนแทนค่าของ Frame ปัจจุบัน, และใน `bubble_sort` (`unit-3.js`) เคย hardcode `swapped: "False"` ในสเต็ปสลับค่า ทำให้สเต็ปสลับครั้งที่ 2 ในรอบ `i` เดียวกันเด้งกลับเป็น `False` ชั่วคราว
+   - **วิธีป้องกัน:** เก็บค่าก่อนอัปเดต (`prevA`/`prevB`, `prevSwapped`) ก่อนเปลี่ยนสถานะสำหรับบรรทัดถัดไป เพื่อให้ `vars` ในสเต็ปนั้นตรงกับสถานะจริงใน Python ทุกบรรทัด
+
 
 

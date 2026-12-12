@@ -459,12 +459,14 @@
           let b = 0;
           for (let k = 2; k <= n; k++) {
             stack.pop();
-            const nextA = a + b;
-            const nextB = a;
+            const prevA = a;
+            const prevB = b;
+            const nextA = prevA + prevB;
+            const nextB = prevA;
             a = nextA;
             b = nextB;
             steps.push({
-              prev: lastLine, next: 6, ops, vars: { n: k, a, b },
+              prev: lastLine, next: 6, ops, vars: { n: k, a: prevA, b: prevB, return: `(${a}, ${b})` },
               visuals: [{ type: "stack", mode: "stack", title: "Call Stack (คืนค่าคู่ขึ้นไป)", items: stackItems([a, b]) }],
               note: `ชั้น n=${k}: ได้ (a+b, a) = (${a}, ${b})`
             });

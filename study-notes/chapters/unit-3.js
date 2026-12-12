@@ -271,12 +271,13 @@
                 note: `เทียบคู่ติดกัน ${L[j]} > ${L[j + 1]} -> ${needSwap ? "สลับ!" : "ไม่ต้องสลับ"}`
               });
               if (needSwap) {
+                const prevSwapped = swapped;
                 const tmp = L[j];
                 L[j] = L[j + 1];
                 L[j + 1] = tmp;
                 swapped = true;
                 steps.push({
-                  prev: 6, next: 7, ops, vars: { n, i, j, swapped: "False" },
+                  prev: 6, next: 7, ops, vars: { n, i, j, swapped: prevSwapped ? "True" : "False" },
                   visuals: [makeArrayViz("L", L, { [j]: ["j"], [j + 1]: ["j+1"] }, makeRangeStates(n - i, n, "sorted", { [j]: "swap", [j + 1]: "swap" })), makeConsoleViz(prints)],
                   note: `สลับค่า L[${j}] กับ L[${j + 1}]`
                 });
@@ -340,7 +341,7 @@
         posttestName: "บทที่ 3: BruteForceStringMatch",
         presets: [
           { id: "found", label: "พบคำ (NOBODY / NOT)", input: { text: "NOBODY_NOTICED", pattern: "NOT" } },
-          { id: "worst", label: "Worst Case (AAAAAB / AAB)", input: { text: "AAAAAAAB", pattern: "AAAB" } }
+          { id: "worst", label: "Worst Case (AAAAAAAB / AAAB)", input: { text: "AAAAAAAB", pattern: "AAAB" } }
         ],
         customInput: {
           type: "text-pattern",
